@@ -1,5 +1,5 @@
-import ApplicationLogo from '@/Components/ApplicationLogo';
 import Dropdown from '@/Components/Dropdown';
+import FlashToasts from '@/Components/FlashToasts';
 import NavLink from '@/Components/NavLink';
 import ResponsiveNavLink from '@/Components/ResponsiveNavLink';
 import { Link, usePage } from '@inertiajs/react';
@@ -14,6 +14,24 @@ export default function Authenticated({
     const [showingNavigationDropdown, setShowingNavigationDropdown] =
         useState(false);
 
+    const navigation = [
+        {
+            name: 'Dashboard',
+            href: route('dashboard'),
+            active: route().current('dashboard'),
+        },
+        {
+            name: 'Products',
+            href: route('products.index'),
+            active: route().current('products.*'),
+        },
+        {
+            name: 'Stock History',
+            href: route('stock-logs.index'),
+            active: route().current('stock-logs.*'),
+        },
+    ];
+
     return (
         <div className="min-h-screen bg-gray-100">
             <nav className="border-b border-gray-100 bg-white">
@@ -21,18 +39,44 @@ export default function Authenticated({
                     <div className="flex h-16 justify-between">
                         <div className="flex">
                             <div className="flex shrink-0 items-center">
-                                <Link href="/">
-                                    <ApplicationLogo className="block h-9 w-auto fill-current text-gray-800" />
+                                <Link
+                                    href={route('dashboard')}
+                                    className="flex items-center gap-2.5"
+                                >
+                                    <span
+                                        className="flex h-9 w-9 items-center justify-center rounded-lg bg-gray-900 text-white"
+                                        aria-hidden="true"
+                                    >
+                                        <svg
+                                            className="h-5 w-5"
+                                            viewBox="0 0 24 24"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            strokeWidth={1.8}
+                                        >
+                                            <path
+                                                strokeLinecap="round"
+                                                strokeLinejoin="round"
+                                                d="M21 7.5l-9-5.25L3 7.5m18 0l-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9"
+                                            />
+                                        </svg>
+                                    </span>
+                                    <span className="text-base font-semibold tracking-tight text-gray-900">
+                                        Inventory
+                                    </span>
                                 </Link>
                             </div>
 
                             <div className="hidden space-x-8 sm:-my-px sm:ms-10 sm:flex">
-                                <NavLink
-                                    href={route('dashboard')}
-                                    active={route().current('dashboard')}
-                                >
-                                    Dashboard
-                                </NavLink>
+                                {navigation.map((item) => (
+                                    <NavLink
+                                        key={item.name}
+                                        href={item.href}
+                                        active={item.active}
+                                    >
+                                        {item.name}
+                                    </NavLink>
+                                ))}
                             </div>
                         </div>
 
@@ -89,6 +133,7 @@ export default function Authenticated({
                                     )
                                 }
                                 className="inline-flex items-center justify-center rounded-md p-2 text-gray-400 transition duration-150 ease-in-out hover:bg-gray-100 hover:text-gray-500 focus:bg-gray-100 focus:text-gray-500 focus:outline-none"
+                                aria-label="Toggle navigation menu"
                             >
                                 <svg
                                     className="h-6 w-6"
@@ -131,12 +176,15 @@ export default function Authenticated({
                     }
                 >
                     <div className="space-y-1 pb-3 pt-2">
-                        <ResponsiveNavLink
-                            href={route('dashboard')}
-                            active={route().current('dashboard')}
-                        >
-                            Dashboard
-                        </ResponsiveNavLink>
+                        {navigation.map((item) => (
+                            <ResponsiveNavLink
+                                key={item.name}
+                                href={item.href}
+                                active={item.active}
+                            >
+                                {item.name}
+                            </ResponsiveNavLink>
+                        ))}
                     </div>
 
                     <div className="border-t border-gray-200 pb-1 pt-4">
@@ -164,6 +212,8 @@ export default function Authenticated({
                     </div>
                 </div>
             </nav>
+
+            <FlashToasts />
 
             {header && (
                 <header className="bg-white shadow">
