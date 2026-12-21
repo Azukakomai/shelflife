@@ -1,7 +1,7 @@
 export default function ProductThumbnail({
     name,
     src,
-    className = 'h-10 w-10',
+    className = 'h-9 w-9',
 }: {
     name: string;
     src: string | null;
@@ -10,7 +10,7 @@ export default function ProductThumbnail({
     return (
         <span
             className={
-                'inline-flex shrink-0 items-center justify-center overflow-hidden rounded-xl bg-brand-50 ring-1 ring-inset ring-brand-100 ' +
+                'inline-flex shrink-0 items-center justify-center overflow-hidden rounded-lg bg-brand-50 ring-1 ring-inset ring-brand-100 ' +
                 className
             }
         >

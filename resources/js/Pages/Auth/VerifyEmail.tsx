@@ -16,34 +16,38 @@ export default function VerifyEmail({ status }: { status?: string }) {
         <GuestLayout>
             <Head title="Email Verification" />
 
-            <div className="mb-4 text-sm text-gray-600">
-                Thanks for signing up! Before getting started, could you verify
-                your email address by clicking on the link we just emailed to
-                you? If you didn't receive the email, we will gladly send you
-                another.
+            <div className="mb-5">
+                <h1 className="text-lg font-semibold tracking-tight text-ink">
+                    Verify your email
+                </h1>
+                <p className="mt-1 text-[13px] leading-5 text-gray-500">
+                    Thanks for signing up! Before getting started, please verify
+                    your email address by clicking the link we just emailed to
+                    you.
+                </p>
             </div>
 
             {status === 'verification-link-sent' && (
-                <div className="mb-4 text-sm font-medium text-green-600">
+                <div className="mb-4 text-[13px] font-medium text-emerald-600">
                     A new verification link has been sent to the email address
                     you provided during registration.
                 </div>
             )}
 
             <form onSubmit={submit}>
-                <div className="mt-4 flex items-center justify-between">
-                    <PrimaryButton disabled={processing}>
-                        Resend Verification Email
-                    </PrimaryButton>
-
+                <div className="flex items-center justify-between gap-3">
                     <Link
                         href={route('logout')}
                         method="post"
                         as="button"
-                        className="rounded-md text-sm text-gray-600 underline hover:text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
+                        className="rounded-md text-xs text-gray-500 underline-offset-2 hover:text-brand-700 hover:underline focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2"
                     >
                         Log Out
                     </Link>
+
+                    <PrimaryButton disabled={processing}>
+                        Resend Verification Email
+                    </PrimaryButton>
                 </div>
             </form>
         </GuestLayout>

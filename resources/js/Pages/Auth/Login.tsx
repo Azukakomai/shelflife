@@ -32,17 +32,17 @@ export default function Login({
         <GuestLayout>
             <Head title="Log in" />
 
-            <div className="mb-6">
-                <h1 className="text-xl font-bold tracking-tight text-ink">
+            <div className="mb-5">
+                <h1 className="text-lg font-semibold tracking-tight text-ink">
                     Welcome back
                 </h1>
-                <p className="mt-1 text-sm text-gray-500">
+                <p className="mt-1 text-[13px] text-gray-500">
                     Sign in to manage your inventory.
                 </p>
             </div>
 
             {status && (
-                <div className="mb-4 text-sm font-medium text-green-600">
+                <div className="mb-4 text-[13px] font-medium text-emerald-600">
                     {status}
                 </div>
             )}
@@ -99,19 +99,19 @@ export default function Login({
                     </label>
                 </div>
 
-                <div className="mt-4 flex items-center justify-end">
-                    {canResetPassword && (
+                <div className="mt-5 flex items-center justify-between gap-3">
+                    {canResetPassword ? (
                         <Link
                             href={route('password.request')}
-                            className="rounded-md text-sm text-gray-600 underline hover:text-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2"
+                            className="rounded-md text-xs text-gray-500 underline-offset-2 hover:text-brand-700 hover:underline focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2"
                         >
-                            Forgot your password?
+                            Forgot password?
                         </Link>
+                    ) : (
+                        <span />
                     )}
 
-                    <PrimaryButton className="ms-4" disabled={processing}>
-                        Log in
-                    </PrimaryButton>
+                    <PrimaryButton disabled={processing}>Log in</PrimaryButton>
                 </div>
             </form>
         </GuestLayout>

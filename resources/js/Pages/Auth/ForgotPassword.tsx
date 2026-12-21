@@ -20,14 +20,18 @@ export default function ForgotPassword({ status }: { status?: string }) {
         <GuestLayout>
             <Head title="Forgot Password" />
 
-            <div className="mb-4 text-sm text-gray-600">
-                Forgot your password? No problem. Just let us know your email
-                address and we will email you a password reset link that will
-                allow you to choose a new one.
+            <div className="mb-5">
+                <h1 className="text-lg font-semibold tracking-tight text-ink">
+                    Forgot password
+                </h1>
+                <p className="mt-1 text-[13px] leading-5 text-gray-500">
+                    Enter your email address and we will send you a password
+                    reset link.
+                </p>
             </div>
 
             {status && (
-                <div className="mb-4 text-sm font-medium text-green-600">
+                <div className="mb-4 text-[13px] font-medium text-emerald-600">
                     {status}
                 </div>
             )}
@@ -38,15 +42,16 @@ export default function ForgotPassword({ status }: { status?: string }) {
                     type="email"
                     name="email"
                     value={data.email}
-                    className="mt-1 block w-full"
+                    className="block w-full"
                     isFocused={true}
+                    placeholder="Email"
                     onChange={(e) => setData('email', e.target.value)}
                 />
 
                 <InputError message={errors.email} className="mt-2" />
 
-                <div className="mt-4 flex items-center justify-end">
-                    <PrimaryButton className="ms-4" disabled={processing}>
+                <div className="mt-5 flex items-center justify-end">
+                    <PrimaryButton disabled={processing}>
                         Email Password Reset Link
                     </PrimaryButton>
                 </div>

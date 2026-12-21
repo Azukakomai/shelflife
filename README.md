@@ -282,7 +282,7 @@ Route summary (27 routes):
 | File | Status | Purpose / connections |
 | --- | --- | --- |
 | `resources/views/app.blade.php` | Edited | Only Blade view; loads Inter font, Ziggy routes, Vite entry, Inertia page |
-| `resources/css/app.css` | Edited | Tailwind layers; base canvas/ink colors and brand text selection |
+| `resources/css/app.css` | Edited | Tailwind layers; base canvas/ink colors, brand selection, and shared `.panel`, `.page-title`, `.card-title`, `.th`/`.td`, `.action-pill`/`.ghost-pill`/`.icon-button`, `.select-field` classes |
 | `resources/js/app.tsx` | Scaffold | Boots Inertia, resolves `./Pages/<name>.tsx`, sets page titles |
 | `resources/js/types/index.d.ts` | Edited | Shared `User`, `Category`, `Product`, `StockLog`, `Paginator`, `PageProps` (including `lowStockCount`) types |
 | `resources/js/types/global.d.ts` | Scaffold | Global `route()` (Ziggy) and axios typings; extends Inertia page props |

@@ -42,27 +42,35 @@ function formatNumber(value: number): string {
     return numberFormat.format(value);
 }
 
-const CHART_COLORS = [
-    '#6C4CF1',
-    '#0EA5E9',
-    '#10B981',
-    '#F59E0B',
-    '#F43F5E',
-    '#6366F1',
-];
+function ArrowUpRight({ className = 'h-4 w-4' }: { className?: string }) {
+    return (
+        <svg
+            className={className}
+            viewBox="0 0 20 20"
+            fill="currentColor"
+            aria-hidden="true"
+        >
+            <path
+                fillRule="evenodd"
+                d="M5.22 14.78a.75.75 0 001.06 0l7.22-7.22v5.69a.75.75 0 001.5 0v-7.5a.75.75 0 00-.75-.75h-7.5a.75.75 0 000 1.5h5.69l-7.22 7.22a.75.75 0 000 1.06z"
+                clipRule="evenodd"
+            />
+        </svg>
+    );
+}
 
 function MovementChart({ points }: { points: MovementPoint[] }) {
     if (points.length === 0) {
         return (
-            <div className="flex h-64 items-center justify-center text-sm text-gray-400">
+            <div className="flex h-40 items-center justify-center text-xs text-gray-400">
                 No movement data for this week yet.
             </div>
         );
     }
 
-    const width = 660;
-    const height = 250;
-    const padding = { top: 16, right: 16, bottom: 34, left: 40 };
+    const width = 320;
+    const height = 170;
+    const padding = { top: 8, right: 16, bottom: 22, left: 32 };
     const innerWidth = width - padding.left - padding.right;
     const innerHeight = height - padding.top - padding.bottom;
     const rawMax = Math.max(
@@ -87,14 +95,11 @@ function MovementChart({ points }: { points: MovementPoint[] }) {
             )
             .join(' ');
 
-    const areaPath = (key: 'in' | 'out') =>
-        `${linePath(key)} L ${x(points.length - 1).toFixed(1)} ${baseline} L ${x(
-            0,
-        ).toFixed(1)} ${baseline} Z`;
+    const areaPath = `${linePath('in')} L ${x(points.length - 1).toFixed(
+        1,
+    )} ${baseline} L ${x(0).toFixed(1)} ${baseline} Z`;
 
-    const ticks = [0, 0.25, 0.5, 0.75, 1].map((ratio) =>
-        Math.round(max * ratio),
-    );
+    const ticks = [0, 0.5, 1].map((ratio) => Math.round(max * ratio));
 
     return (
         <svg
@@ -105,7 +110,7 @@ function MovementChart({ points }: { points: MovementPoint[] }) {
         >
             <defs>
                 <linearGradient id="stockInFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#6C4CF1" stopOpacity="0.22" />
+                    <stop offset="0%" stopColor="#6C4CF1" stopOpacity="0.18" />
                     <stop offset="100%" stopColor="#6C4CF1" stopOpacity="0" />
                 </linearGradient>
             </defs>
@@ -117,14 +122,14 @@ function MovementChart({ points }: { points: MovementPoint[] }) {
                         x2={width - padding.right}
                         y1={y(tick)}
                         y2={y(tick)}
-                        stroke="#ECEBF3"
-                        strokeDasharray="4 4"
+                        stroke="#EFEEF6"
+                        strokeDasharray={tick === 0 ? undefined : '3 4'}
                     />
                     <text
                         x={padding.left - 8}
-                        y={y(tick) + 4}
+                        y={y(tick) + 3}
                         textAnchor="end"
-                        className="fill-gray-400 text-[10px]"
+                        className="fill-gray-400 text-[9px]"
                     >
                         {formatNumber(tick)}
                     </text>
@@ -135,20 +140,25 @@ function MovementChart({ points }: { points: MovementPoint[] }) {
                 <text
                     key={point.date}
                     x={x(index)}
-                    y={height - 10}
+                    y={height - 6}
                     textAnchor="middle"
-                    className="fill-gray-400 text-[11px]"
+                    className={
+                        'text-[9px] ' +
+                        (index === points.length - 1
+                            ? 'fill-ink font-semibold'
+                            : 'fill-gray-400')
+                    }
                 >
                     {point.label}
                 </text>
             ))}
 
-            <path d={areaPath('in')} fill="url(#stockInFill)" />
+            <path d={areaPath} fill="url(#stockInFill)" />
             <path
                 d={linePath('out')}
                 fill="none"
                 stroke="#F43F5E"
-                strokeWidth={2}
+                strokeWidth={1.8}
                 strokeLinecap="round"
                 strokeLinejoin="round"
             />
@@ -156,7 +166,7 @@ function MovementChart({ points }: { points: MovementPoint[] }) {
                 d={linePath('in')}
                 fill="none"
                 stroke="#6C4CF1"
-                strokeWidth={2.5}
+                strokeWidth={2.2}
                 strokeLinecap="round"
                 strokeLinejoin="round"
             />
@@ -166,18 +176,18 @@ function MovementChart({ points }: { points: MovementPoint[] }) {
                     <circle
                         cx={x(index)}
                         cy={y(point.out)}
-                        r={3}
+                        r={2.5}
                         fill="#fff"
                         stroke="#F43F5E"
-                        strokeWidth={2}
+                        strokeWidth={1.8}
                     />
                     <circle
                         cx={x(index)}
                         cy={y(point.in)}
-                        r={3.5}
+                        r={3}
                         fill="#fff"
                         stroke="#6C4CF1"
-                        strokeWidth={2}
+                        strokeWidth={1.8}
                     />
                 </g>
             ))}
@@ -195,7 +205,7 @@ function HealthDonut({
     let cumulative = 0;
 
     return (
-        <div className="relative mx-auto h-40 w-40">
+        <div className="relative h-36 w-36">
             <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90">
                 <circle
                     cx="50"
@@ -231,13 +241,11 @@ function HealthDonut({
                             );
                         })}
             </svg>
-            <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <span className="text-2xl font-bold tabular-nums tracking-tight text-ink">
+            <div className="absolute inset-0 flex flex-col items-center justify-center leading-tight">
+                <span className="text-xl font-semibold tabular-nums text-ink">
                     {formatNumber(total)}
                 </span>
-                <span className="text-xs font-medium text-gray-500">
-                    Products
-                </span>
+                <span className="text-[11px] text-gray-400">Products</span>
             </div>
         </div>
     );
@@ -312,11 +320,11 @@ export default function Dashboard({
                 summary.categoryCount === 1 ? 'category' : 'categories'
             }`,
             pillClass: 'bg-brand-50 text-brand-700',
-            helper: 'Active items in the catalog',
+            helper: 'Active items',
             iconClass: 'bg-brand-50 text-brand-600',
             icon: (
                 <svg
-                    className="h-5 w-5"
+                    className="h-[18px] w-[18px]"
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
@@ -335,12 +343,12 @@ export default function Dashboard({
             name: 'Total Stock Units',
             value: formatNumber(summary.totalStockUnits),
             pill: `${formatNumber(health.healthy)} healthy`,
-            pillClass: 'bg-emerald-50 text-emerald-700',
-            helper: 'Units on hand across products',
+            pillClass: 'bg-sky-50 text-sky-700',
+            helper: 'Across products',
             iconClass: 'bg-sky-50 text-sky-600',
             icon: (
                 <svg
-                    className="h-5 w-5"
+                    className="h-[18px] w-[18px]"
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
@@ -363,16 +371,16 @@ export default function Dashboard({
                 summary.lowStockCount > 0
                     ? 'bg-rose-50 text-rose-700'
                     : 'bg-emerald-50 text-emerald-700',
-            helper: `${formatNumber(health.low)} low Â· ${formatNumber(
+            helper: `${formatNumber(health.low)} low · ${formatNumber(
                 health.out,
-            )} out of stock`,
+            )} out`,
             iconClass:
                 summary.lowStockCount > 0
                     ? 'bg-rose-50 text-rose-600'
                     : 'bg-emerald-50 text-emerald-600',
             icon: (
                 <svg
-                    className="h-5 w-5"
+                    className="h-[18px] w-[18px]"
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
@@ -391,12 +399,12 @@ export default function Dashboard({
             name: 'Stock Value',
             value: decimalFormat.format(summary.totalStockValue),
             pill: 'Catalog value',
-            pillClass: 'bg-amber-50 text-amber-700',
-            helper: 'Units on hand Ã— unit price',
-            iconClass: 'bg-amber-50 text-amber-600',
+            pillClass: 'bg-emerald-50 text-emerald-700',
+            helper: 'Units × unit price',
+            iconClass: 'bg-emerald-50 text-emerald-600',
             icon: (
                 <svg
-                    className="h-5 w-5"
+                    className="h-[18px] w-[18px]"
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
@@ -418,290 +426,513 @@ export default function Dashboard({
         1,
         ...categoryStock.map((category) => category.stock),
     );
+    const topCategories = categoryStock.slice(0, 5);
 
     return (
         <AuthenticatedLayout>
             <Head title="Dashboard" />
 
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-                <div>
-                    <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-600">
-                        {formattedDate}
-                    </p>
-                    <h1 className="mt-1 text-2xl font-bold tracking-tight text-ink">
-                        Dashboard
-                    </h1>
-                    <p className="mt-1.5 text-sm text-gray-500">
-                        {greeting}, {firstName}. Here&apos;s what&apos;s
-                        happening with your inventory today.
-                    </p>
-                </div>
-                <div className="flex flex-wrap items-center gap-2.5">
-                    <Link
-                        href={route('stock-logs.index')}
-                        className="inline-flex items-center justify-center rounded-lg border border-line bg-white px-4 py-2 text-sm font-semibold text-gray-700 shadow-sm transition hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2"
-                    >
-                        Stock history
-                    </Link>
-                    <Link
-                        href={route('products.index')}
-                        className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2"
-                    >
-                        Manage products
-                        <span aria-hidden="true">â†’</span>
-                    </Link>
-                </div>
-            </div>
-
-            <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                {cards.map((card) => (
-                    <div
-                        key={card.name}
-                        className="rounded-2xl border border-line bg-white p-5 shadow-card"
-                    >
-                        <div className="flex items-start justify-between gap-3">
-                            <div className="min-w-0">
-                                <p className="text-sm font-medium text-gray-500">
-                                    {card.name}
-                                </p>
-                                <p className="mt-2 truncate text-[1.7rem] font-bold leading-none tracking-tight tabular-nums text-ink">
-                                    {card.value}
-                                </p>
-                            </div>
-                            <span
-                                className={
-                                    'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ' +
-                                    card.iconClass
-                                }
-                            >
-                                {card.icon}
-                            </span>
-                        </div>
-                        <div className="mt-4 flex flex-wrap items-center gap-2">
-                            <span
-                                className={
-                                    'inline-flex items-center rounded-full px-2 py-1 text-[11px] font-semibold leading-none ' +
-                                    card.pillClass
-                                }
-                            >
-                                {card.pill}
-                            </span>
-                            <p className="truncate text-xs text-gray-500">
-                                {card.helper}
-                            </p>
-                        </div>
-                    </div>
-                ))}
-            </div>
-
-            <div className="mt-6 grid items-start gap-5 xl:grid-cols-3">
-                <section className="rounded-2xl border border-line bg-white shadow-card xl:col-span-2">
-                    <div className="flex flex-col gap-3 p-5 pb-2 sm:flex-row sm:items-center sm:justify-between sm:p-6 sm:pb-2">
-                        <div>
-                            <h2 className="text-base font-semibold text-ink">
-                                Stock Movement
-                            </h2>
-                            <p className="mt-0.5 text-sm text-gray-500">
-                                Units moved in and out over the last 7 days.
-                            </p>
-                        </div>
-                        <div className="flex items-center gap-4 text-xs font-semibold text-gray-500">
-                            <span className="inline-flex items-center gap-1.5">
-                                <span
-                                    className="h-2.5 w-2.5 rounded-full bg-brand-500"
-                                    aria-hidden="true"
-                                />
-                                In {formatNumber(weekIn)}
-                            </span>
-                            <span className="inline-flex items-center gap-1.5">
-                                <span
-                                    className="h-2.5 w-2.5 rounded-full bg-rose-500"
-                                    aria-hidden="true"
-                                />
-                                Out {formatNumber(weekOut)}
-                            </span>
-                        </div>
-                    </div>
-                    <div className="px-2 pb-4 sm:px-4 sm:pb-5">
-                        <MovementChart points={movementTrend} />
-                    </div>
-                </section>
-
-                <section className="rounded-2xl border border-line bg-white p-5 shadow-card sm:p-6">
+            <div className="space-y-4">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div>
-                        <h2 className="text-base font-semibold text-ink">
-                            Inventory Health
-                        </h2>
-                        <p className="mt-0.5 text-sm text-gray-500">
-                            Stock status by product
+                        <h1 className="page-title">Dashboard</h1>
+                        <p className="page-subtitle">
+                            {greeting}, {firstName}. Here&apos;s your inventory
+                            on {formattedDate}.
                         </p>
                     </div>
-                    <div className="mt-5">
-                        <HealthDonut
-                            segments={healthSegments}
-                            total={healthTotal}
-                        />
-                    </div>
-                    <ul className="mt-6 space-y-3">
-                        {healthSegments.map((segment) => (
-                            <li
-                                key={segment.label}
-                                className="flex items-center justify-between gap-3 text-sm"
-                            >
-                                <span className="flex items-center gap-2.5 text-gray-600">
-                                    <span
-                                        className={
-                                            'h-2.5 w-2.5 rounded-full ' +
-                                            segment.dotClass
-                                        }
-                                        aria-hidden="true"
-                                    />
-                                    {segment.label}
-                                </span>
-                                <span className="flex items-center gap-2">
-                                    <span className="font-semibold tabular-nums text-ink">
-                                        {formatNumber(segment.value)}
-                                    </span>
-                                    <span className="w-10 text-right text-xs tabular-nums text-gray-400">
-                                        {healthTotal > 0
-                                            ? `${Math.round(
-                                                  (segment.value / healthTotal) *
-                                                      100,
-                                              )}%`
-                                            : '0%'}
-                                    </span>
-                                </span>
-                            </li>
-                        ))}
-                    </ul>
-                </section>
-            </div>
-
-            <div className="mt-6 grid items-start gap-5 xl:grid-cols-3">
-                <section
-                    id="low-stock"
-                    className="scroll-mt-24 overflow-hidden rounded-2xl border border-line bg-white shadow-card xl:col-span-2"
-                >
-                    <div className="flex flex-col gap-2 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
-                        <div>
-                            <h2 className="text-base font-semibold text-ink">
-                                Low-Stock Items
-                            </h2>
-                            <p className="mt-0.5 text-sm text-gray-500">
-                                Products at or below their minimum stock
-                                level.
-                            </p>
-                        </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                        <Link
+                            href={route('stock-logs.index')}
+                            className="ghost-pill"
+                        >
+                            Stock history
+                        </Link>
                         <Link
                             href={route('products.index')}
-                            className="shrink-0 text-sm font-semibold text-brand-600 transition hover:text-brand-700"
+                            className="action-pill"
                         >
-                            Manage products â†’
+                            Manage products
+                            <ArrowUpRight className="h-3.5 w-3.5" />
                         </Link>
                     </div>
+                </div>
 
-                    {lowStockProducts.length === 0 ? (
-                        <div className="flex flex-col items-center px-6 pb-10 pt-2 text-center">
-                            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                    {cards.map((card) => (
+                        <div key={card.name} className="panel p-5">
+                            <div className="flex items-center gap-2.5">
+                                <span
+                                    className={
+                                        'flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ' +
+                                        card.iconClass
+                                    }
+                                >
+                                    {card.icon}
+                                </span>
+                                <p className="text-[13px] font-medium text-gray-500">
+                                    {card.name}
+                                </p>
+                                <ArrowUpRight className="ms-auto h-4 w-4 text-gray-300" />
+                            </div>
+                            <p className="mt-4 truncate text-2xl font-semibold leading-none tracking-tight tabular-nums text-ink">
+                                {card.value}
+                            </p>
+                            <div className="mt-3 flex flex-wrap items-center gap-2">
+                                <span
+                                    className={
+                                        'inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium leading-4 ' +
+                                        card.pillClass
+                                    }
+                                >
+                                    {card.pill}
+                                </span>
+                                <p className="text-[11px] text-gray-400">
+                                    {card.helper}
+                                </p>
+                            </div>
+                        </div>
+                    ))}
+                </div>
+
+                <div className="grid gap-4 lg:grid-cols-3">
+                    <section className="panel flex flex-col p-5">
+                        <div className="flex items-start justify-between gap-3">
+                            <div>
+                                <h2 className="card-title">Stock Movement</h2>
+                                <p className="card-subtitle">
+                                    In {formatNumber(weekIn)} · Out{' '}
+                                    {formatNumber(weekOut)} units
+                                </p>
+                            </div>
+                            <Link
+                                href={route('stock-logs.index')}
+                                className="icon-button"
+                                aria-label="View stock history"
+                            >
+                                <ArrowUpRight className="h-3.5 w-3.5" />
+                            </Link>
+                        </div>
+                        <div className="mt-3 flex items-center gap-4 text-[11px] font-medium text-gray-500">
+                            <span className="inline-flex items-center gap-1.5">
+                                <span
+                                    className="h-2 w-2 rounded-full bg-brand-500"
+                                    aria-hidden="true"
+                                />
+                                Stock in
+                            </span>
+                            <span className="inline-flex items-center gap-1.5">
+                                <span
+                                    className="h-2 w-2 rounded-full bg-rose-500"
+                                    aria-hidden="true"
+                                />
+                                Stock out
+                            </span>
+                        </div>
+                        <div className="mt-3 flex-1">
+                            <MovementChart points={movementTrend} />
+                        </div>
+                    </section>
+
+                    <section className="panel flex flex-col p-5">
+                        <div>
+                            <h2 className="card-title">Inventory Health</h2>
+                            <p className="card-subtitle">
+                                Stock status by product
+                            </p>
+                        </div>
+                        <div className="mt-4 flex flex-1 items-center justify-center">
+                            <HealthDonut
+                                segments={healthSegments}
+                                total={healthTotal}
+                            />
+                        </div>
+                        <ul className="mt-4 space-y-2.5">
+                            {healthSegments.map((segment) => (
+                                <li
+                                    key={segment.label}
+                                    className="flex items-center justify-between gap-3 text-[13px]"
+                                >
+                                    <span className="flex items-center gap-2 text-gray-600">
+                                        <span
+                                            className={
+                                                'h-2 w-2 rounded-full ' +
+                                                segment.dotClass
+                                            }
+                                            aria-hidden="true"
+                                        />
+                                        {segment.label}
+                                    </span>
+                                    <span className="flex items-center gap-2">
+                                        <span className="font-medium tabular-nums text-ink">
+                                            {formatNumber(segment.value)}
+                                        </span>
+                                        <span className="w-8 text-right text-[11px] tabular-nums text-gray-400">
+                                            {healthTotal > 0
+                                                ? `${Math.round(
+                                                      (segment.value /
+                                                          healthTotal) *
+                                                          100,
+                                                  )}%`
+                                                : '0%'}
+                                        </span>
+                                    </span>
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
+
+                    <section className="panel flex flex-col p-5">
+                        <div>
+                            <h2 className="card-title">Stock by Category</h2>
+                            <p className="card-subtitle">
+                                Units on hand by category
+                            </p>
+                        </div>
+
+                        {topCategories.length === 0 ? (
+                            <p className="mt-4 text-xs text-gray-400">
+                                Add products with stock to see a category
+                                breakdown.
+                            </p>
+                        ) : (
+                            <ul className="mt-4 space-y-3">
+                                {topCategories.map((category) => (
+                                    <li key={category.name}>
+                                        <div className="flex items-center justify-between gap-3 text-[13px]">
+                                            <span className="truncate font-medium text-gray-600">
+                                                {category.name}
+                                            </span>
+                                            <span className="shrink-0 tabular-nums text-gray-500">
+                                                {formatNumber(category.stock)}{' '}
+                                                <span className="text-[11px] text-gray-400">
+                                                    units
+                                                </span>
+                                            </span>
+                                        </div>
+                                        <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-canvas">
+                                            <div
+                                                className="h-full rounded-full bg-brand-500"
+                                                style={{
+                                                    width: `${Math.max(
+                                                        4,
+                                                        Math.round(
+                                                            (category.stock /
+                                                                maxCategoryStock) *
+                                                                100,
+                                                        ),
+                                                    )}%`,
+                                                }}
+                                            />
+                                        </div>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </section>
+                </div>
+
+                <div className="grid items-stretch gap-4 xl:grid-cols-3">
+                    <section
+                        id="low-stock"
+                        className="panel scroll-mt-24 overflow-hidden xl:col-span-2"
+                    >
+                        <div className="flex items-start justify-between gap-3 p-5">
+                            <div>
+                                <h2 className="card-title">Low-Stock Items</h2>
+                                <p className="card-subtitle">
+                                    Products at or below their minimum stock
+                                </p>
+                            </div>
+                            <Link
+                                href={route('products.index')}
+                                className="ghost-pill !px-3 !py-1.5"
+                            >
+                                Manage products
+                            </Link>
+                        </div>
+
+                        {lowStockProducts.length === 0 ? (
+                            <div className="flex flex-col items-center px-5 pb-8 text-center">
+                                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+                                    <svg
+                                        className="h-5 w-5"
+                                        viewBox="0 0 20 20"
+                                        fill="currentColor"
+                                        aria-hidden="true"
+                                    >
+                                        <path
+                                            fillRule="evenodd"
+                                            d="M16.704 5.29a1 1 0 010 1.42l-7.5 7.5a1 1 0 01-1.414 0l-3.5-3.5a1 1 0 111.414-1.42l2.793 2.794 6.793-6.794a1 1 0 011.414 0z"
+                                            clipRule="evenodd"
+                                        />
+                                    </svg>
+                                </span>
+                                <p className="mt-3 text-[13px] text-gray-500">
+                                    All products are above their minimum stock
+                                    level.
+                                </p>
+                            </div>
+                        ) : (
+                            <div className="overflow-x-auto">
+                                <table className="min-w-full text-sm">
+                                    <thead>
+                                        <tr className="border-y border-line bg-canvas/60">
+                                            <th scope="col" className="th">
+                                                Product
+                                            </th>
+                                            <th scope="col" className="th">
+                                                Stock
+                                            </th>
+                                            <th scope="col" className="th">
+                                                Min. stock
+                                            </th>
+                                            <th
+                                                scope="col"
+                                                className="th text-right"
+                                            >
+                                                Action
+                                            </th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-line/70">
+                                        {lowStockProducts.map((product) => (
+                                            <tr
+                                                key={product.id}
+                                                className="transition hover:bg-canvas/50"
+                                            >
+                                                <td className="td">
+                                                    <div className="flex items-center gap-3">
+                                                        <ProductThumbnail
+                                                            name={product.name}
+                                                            src={
+                                                                product.image_url
+                                                            }
+                                                            className="h-9 w-9"
+                                                        />
+                                                        <div className="min-w-0">
+                                                            <div className="text-[13px] font-medium text-ink">
+                                                                {product.name}
+                                                            </div>
+                                                            <div className="mt-0.5 text-[11px] text-gray-400">
+                                                                {product.sku}
+                                                                {product.category
+                                                                    ? ` · ${product.category.name}`
+                                                                    : ''}
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </td>
+                                                <td className="td whitespace-nowrap">
+                                                    <StockBadge
+                                                        product={product}
+                                                    />
+                                                </td>
+                                                <td className="td whitespace-nowrap tabular-nums">
+                                                    {formatNumber(
+                                                        product.min_stock,
+                                                    )}{' '}
+                                                    {product.unit}
+                                                </td>
+                                                <td className="td whitespace-nowrap text-right">
+                                                    <Link
+                                                        href={route(
+                                                            'products.index',
+                                                            {
+                                                                search: product.sku,
+                                                            },
+                                                        )}
+                                                        className="inline-flex items-center rounded-full bg-brand-50 px-3 py-1 text-[11px] font-medium text-brand-700 transition hover:bg-brand-100 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-1"
+                                                        aria-label={`Restock ${product.name}`}
+                                                    >
+                                                        Restock
+                                                    </Link>
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        )}
+                    </section>
+
+                    <section className="panel flex flex-col p-5">
+                        <div className="flex items-center justify-between gap-3">
+                            <h2 className="card-title">Inventory Insight</h2>
+                            <span
+                                className="flex h-7 w-7 items-center justify-center rounded-full bg-brand-50 text-brand-600"
+                                aria-hidden="true"
+                            >
                                 <svg
-                                    className="h-6 w-6"
+                                    className="h-3.5 w-3.5"
                                     viewBox="0 0 20 20"
                                     fill="currentColor"
-                                    aria-hidden="true"
                                 >
-                                    <path
-                                        fillRule="evenodd"
-                                        d="M16.704 5.29a1 1 0 010 1.42l-7.5 7.5a1 1 0 01-1.414 0l-3.5-3.5a1 1 0 111.414-1.42l2.793 2.794 6.793-6.794a1 1 0 011.414 0z"
-                                        clipRule="evenodd"
-                                    />
+                                    <path d="M10 1.5l1.9 5.1a2 2 0 001.2 1.2l5.1 1.9-5.1 1.9a2 2 0 00-1.2 1.2L10 18.5l-1.9-5.7a2 2 0 00-1.2-1.2L1.8 9.7l5.1-1.9a2 2 0 001.2-1.2L10 1.5z" />
+                                </svg>
+                            </span>
+                        </div>
+
+                        <div className="flex flex-1 flex-col items-center justify-center py-4 text-center">
+                            <span
+                                className="flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-brand-300 via-brand-500 to-brand-800 text-white shadow-soft"
+                                aria-hidden="true"
+                            >
+                                <svg
+                                    className="h-5 w-5"
+                                    viewBox="0 0 20 20"
+                                    fill="currentColor"
+                                >
+                                    <path d="M10 1.5l1.9 5.1a2 2 0 001.2 1.2l5.1 1.9-5.1 1.9a2 2 0 00-1.2 1.2L10 18.5l-1.9-5.7a2 2 0 00-1.2-1.2L1.8 9.7l5.1-1.9a2 2 0 001.2-1.2L10 1.5z" />
                                 </svg>
                             </span>
                             <p className="mt-3 text-sm font-medium text-ink">
-                                All products are above their minimum stock
-                                level.
+                                {greeting}, {firstName}
+                            </p>
+                            <p className="mt-1 max-w-[16rem] text-xs leading-5 text-gray-500">
+                                {summary.lowStockCount > 0
+                                    ? `${formatNumber(summary.lowStockCount)} ${
+                                          summary.lowStockCount === 1
+                                              ? 'product needs'
+                                              : 'products need'
+                                      } restocking. Review low-stock items before they run out.`
+                                    : `All ${formatNumber(
+                                          summary.totalProducts,
+                                      )} products are above minimum stock. ${
+                                          formatNumber(summary.totalStockUnits)
+                                      } units are on hand.`}
+                            </p>
+                            <div className="mt-3 flex flex-wrap justify-center gap-2">
+                                <a
+                                    href="#low-stock"
+                                    className="rounded-full border border-line px-2.5 py-1 text-[11px] text-gray-500 transition hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700"
+                                >
+                                    Low-stock items
+                                </a>
+                                <Link
+                                    href={route('stock-logs.index')}
+                                    className="rounded-full border border-line px-2.5 py-1 text-[11px] text-gray-500 transition hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700"
+                                >
+                                    Stock history
+                                </Link>
+                            </div>
+                        </div>
+
+                        {summary.lowStockCount > 0 ? (
+                            <a href="#low-stock" className="action-pill w-full">
+                                Review low stock
+                            </a>
+                        ) : (
+                            <Link
+                                href={route('products.index')}
+                                className="action-pill w-full"
+                            >
+                                Manage products
+                            </Link>
+                        )}
+                    </section>
+                </div>
+
+                <section className="panel overflow-hidden">
+                    <div className="flex items-start justify-between gap-3 p-5">
+                        <div>
+                            <h2 className="card-title">
+                                Recent Stock Movements
+                            </h2>
+                            <p className="card-subtitle">
+                                The 10 latest stock in and stock out records
                             </p>
                         </div>
+                        <Link
+                            href={route('stock-logs.index')}
+                            className="ghost-pill !px-3 !py-1.5"
+                        >
+                            View history
+                        </Link>
+                    </div>
+
+                    {recentLogs.length === 0 ? (
+                        <p className="px-5 pb-8 text-center text-xs text-gray-400">
+                            No stock movements have been recorded yet.
+                        </p>
                     ) : (
                         <div className="overflow-x-auto">
-                            <table className="min-w-full divide-y divide-line text-sm">
+                            <table className="min-w-full text-sm">
                                 <thead>
-                                    <tr className="bg-canvas/70">
-                                        <th
-                                            scope="col"
-                                            className="px-5 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-gray-400 sm:px-6"
-                                        >
+                                    <tr className="border-y border-line bg-canvas/60">
+                                        <th scope="col" className="th">
                                             Product
                                         </th>
-                                        <th
-                                            scope="col"
-                                            className="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-gray-400"
-                                        >
-                                            Stock
+                                        <th scope="col" className="th">
+                                            Type
                                         </th>
                                         <th
                                             scope="col"
-                                            className="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-gray-400"
+                                            className="th text-right"
                                         >
-                                            Minimum
+                                            Quantity
                                         </th>
                                         <th
                                             scope="col"
-                                            className="px-5 py-3 text-right text-[11px] font-semibold uppercase tracking-wider text-gray-400 sm:px-6"
+                                            className="th text-right"
                                         >
-                                            <span className="sr-only">
-                                                Action
-                                            </span>
+                                            Stock after
+                                        </th>
+                                        <th scope="col" className="th">
+                                            By
+                                        </th>
+                                        <th
+                                            scope="col"
+                                            className="th text-right"
+                                        >
+                                            Date
                                         </th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-line/70">
-                                    {lowStockProducts.map((product) => (
+                                    {recentLogs.map((log) => (
                                         <tr
-                                            key={product.id}
-                                            className="transition hover:bg-canvas/60"
+                                            key={log.id}
+                                            className="transition hover:bg-canvas/50"
                                         >
-                                            <td className="px-5 py-3.5 sm:px-6">
-                                                <div className="flex items-center gap-3">
-                                                    <ProductThumbnail
-                                                        name={product.name}
-                                                        src={product.image_url}
-                                                        className="h-10 w-10"
-                                                    />
-                                                    <div className="min-w-0">
-                                                        <div className="font-semibold text-ink">
-                                                            {product.name}
-                                                        </div>
-                                                        <div className="mt-0.5 text-xs text-gray-500">
-                                                            {product.sku}
-                                                            {product.category
-                                                                ? ` Â· ${product.category.name}`
-                                                                : ''}
-                                                        </div>
-                                                    </div>
+                                            <td className="td">
+                                                <div className="text-[13px] font-medium text-ink">
+                                                    {log.product?.name}
+                                                </div>
+                                                <div className="mt-0.5 font-mono text-[11px] text-gray-400">
+                                                    {log.product?.sku}
                                                 </div>
                                             </td>
-                                            <td className="whitespace-nowrap px-4 py-3.5">
-                                                <StockBadge product={product} />
+                                            <td className="td whitespace-nowrap">
+                                                <TypeBadge type={log.type} />
                                             </td>
-                                            <td className="whitespace-nowrap px-4 py-3.5 tabular-nums text-gray-600">
-                                                {formatNumber(
-                                                    product.min_stock,
+                                            <td
+                                                className={
+                                                    'td whitespace-nowrap text-right font-medium tabular-nums ' +
+                                                    (log.type === 'in'
+                                                        ? 'text-emerald-600'
+                                                        : 'text-rose-600')
+                                                }
+                                            >
+                                                {formatSignedQuantity(
+                                                    log.type,
+                                                    log.quantity,
                                                 )}{' '}
-                                                {product.unit}
+                                                <span className="font-normal text-gray-400">
+                                                    {log.product?.unit}
+                                                </span>
                                             </td>
-                                            <td className="whitespace-nowrap px-5 py-3.5 text-right sm:px-6">
-                                                <Link
-                                                    href={route(
-                                                        'products.index',
-                                                        {
-                                                            search: product.sku,
-                                                        },
-                                                    )}
-                                                    className="inline-flex items-center rounded-lg bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-700 transition hover:bg-brand-100 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-1"
-                                                    aria-label={`Restock ${product.name}`}
-                                                >
-                                                    Restock
-                                                </Link>
+                                            <td className="td whitespace-nowrap text-right tabular-nums">
+                                                {formatNumber(log.stock_after)}
+                                            </td>
+                                            <td className="td whitespace-nowrap">
+                                                {log.user?.name}
+                                            </td>
+                                            <td className="td whitespace-nowrap text-right text-xs text-gray-400">
+                                                {formatDateTime(
+                                                    log.created_at,
+                                                    timezone,
+                                                )}
                                             </td>
                                         </tr>
                                     ))}
@@ -710,196 +941,7 @@ export default function Dashboard({
                         </div>
                     )}
                 </section>
-
-                <section className="rounded-2xl border border-line bg-white p-5 shadow-card sm:p-6">
-                    <div className="flex items-start justify-between gap-3">
-                        <div>
-                            <h2 className="text-base font-semibold text-ink">
-                                Stock by Category
-                            </h2>
-                            <p className="mt-0.5 text-sm text-gray-500">
-                                Top categories by units on hand
-                            </p>
-                        </div>
-                    </div>
-
-                    {categoryStock.length === 0 ? (
-                        <p className="mt-6 text-sm text-gray-500">
-                            Add products with stock to see a category
-                            breakdown.
-                        </p>
-                    ) : (
-                        <ul className="mt-5 space-y-4">
-                            {categoryStock.map((category, index) => (
-                                <li key={category.name}>
-                                    <div className="flex items-center justify-between gap-3 text-sm">
-                                        <span className="flex min-w-0 items-center gap-2.5">
-                                            <span
-                                                className="h-2.5 w-2.5 shrink-0 rounded-full"
-                                                style={{
-                                                    backgroundColor:
-                                                        CHART_COLORS[
-                                                            index %
-                                                                CHART_COLORS.length
-                                                        ],
-                                                }}
-                                                aria-hidden="true"
-                                            />
-                                            <span className="truncate font-medium text-gray-700">
-                                                {category.name}
-                                            </span>
-                                        </span>
-                                        <span className="shrink-0 tabular-nums text-gray-500">
-                                            <span className="font-semibold text-ink">
-                                                {formatNumber(category.stock)}
-                                            </span>{' '}
-                                            units
-                                        </span>
-                                    </div>
-                                    <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-canvas">
-                                        <div
-                                            className="h-full rounded-full"
-                                            style={{
-                                                width: `${Math.max(
-                                                    4,
-                                                    Math.round(
-                                                        (category.stock /
-                                                            maxCategoryStock) *
-                                                            100,
-                                                    ),
-                                                )}%`,
-                                                backgroundColor:
-                                                    CHART_COLORS[
-                                                        index %
-                                                            CHART_COLORS.length
-                                                    ],
-                                            }}
-                                        />
-                                    </div>
-                                </li>
-                            ))}
-                        </ul>
-                    )}
-                </section>
             </div>
-
-            <section className="mt-6 overflow-hidden rounded-2xl border border-line bg-white shadow-card">
-                <div className="flex flex-col gap-2 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
-                    <div>
-                        <h2 className="text-base font-semibold text-ink">
-                            Recent Stock Movements
-                        </h2>
-                        <p className="mt-0.5 text-sm text-gray-500">
-                            The 10 latest stock in and stock out records.
-                        </p>
-                    </div>
-                    <Link
-                        href={route('stock-logs.index')}
-                        className="shrink-0 text-sm font-semibold text-brand-600 transition hover:text-brand-700"
-                    >
-                        View full history â†’
-                    </Link>
-                </div>
-
-                {recentLogs.length === 0 ? (
-                    <p className="px-6 pb-10 pt-2 text-center text-sm text-gray-500">
-                        No stock movements have been recorded yet.
-                    </p>
-                ) : (
-                    <div className="overflow-x-auto">
-                        <table className="min-w-full divide-y divide-line text-sm">
-                            <thead>
-                                <tr className="bg-canvas/70">
-                                    <th
-                                        scope="col"
-                                        className="px-5 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-gray-400 sm:px-6"
-                                    >
-                                        Product
-                                    </th>
-                                    <th
-                                        scope="col"
-                                        className="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-gray-400"
-                                    >
-                                        Type
-                                    </th>
-                                    <th
-                                        scope="col"
-                                        className="px-4 py-3 text-right text-[11px] font-semibold uppercase tracking-wider text-gray-400"
-                                    >
-                                        Quantity
-                                    </th>
-                                    <th
-                                        scope="col"
-                                        className="px-4 py-3 text-right text-[11px] font-semibold uppercase tracking-wider text-gray-400"
-                                    >
-                                        Stock after
-                                    </th>
-                                    <th
-                                        scope="col"
-                                        className="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-gray-400"
-                                    >
-                                        By
-                                    </th>
-                                    <th
-                                        scope="col"
-                                        className="px-5 py-3 text-right text-[11px] font-semibold uppercase tracking-wider text-gray-400 sm:px-6"
-                                    >
-                                        Date
-                                    </th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-line/70">
-                                {recentLogs.map((log) => (
-                                    <tr
-                                        key={log.id}
-                                        className="transition hover:bg-canvas/60"
-                                    >
-                                        <td className="px-5 py-3.5 sm:px-6">
-                                            <div className="font-semibold text-ink">
-                                                {log.product?.name}
-                                            </div>
-                                            <div className="mt-0.5 font-mono text-xs text-gray-500">
-                                                {log.product?.sku}
-                                            </div>
-                                        </td>
-                                        <td className="whitespace-nowrap px-4 py-3.5">
-                                            <TypeBadge type={log.type} />
-                                        </td>
-                                        <td
-                                            className={
-                                                'whitespace-nowrap px-4 py-3.5 text-right font-semibold tabular-nums ' +
-                                                (log.type === 'in'
-                                                    ? 'text-emerald-600'
-                                                    : 'text-rose-600')
-                                            }
-                                        >
-                                            {formatSignedQuantity(
-                                                log.type,
-                                                log.quantity,
-                                            )}{' '}
-                                            <span className="font-normal text-gray-400">
-                                                {log.product?.unit}
-                                            </span>
-                                        </td>
-                                        <td className="whitespace-nowrap px-4 py-3.5 text-right tabular-nums text-gray-700">
-                                            {formatNumber(log.stock_after)}
-                                        </td>
-                                        <td className="whitespace-nowrap px-4 py-3.5 text-gray-600">
-                                            {log.user?.name}
-                                        </td>
-                                        <td className="whitespace-nowrap px-5 py-3.5 text-right text-gray-500 sm:px-6">
-                                            {formatDateTime(
-                                                log.created_at,
-                                                timezone,
-                                            )}
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
-                )}
-            </section>
         </AuthenticatedLayout>
     );
 }

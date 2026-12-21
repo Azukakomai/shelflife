@@ -13,17 +13,15 @@ export default function Edit({
         <AuthenticatedLayout>
             <Head title="Profile" />
 
-            <div>
-                <h1 className="text-2xl font-bold tracking-tight text-ink">
-                    Profile
-                </h1>
-                <p className="mt-1.5 text-sm text-gray-500">
-                    Manage your account information and security.
-                </p>
-            </div>
+            <div className="space-y-4">
+                <div>
+                    <h1 className="page-title">Profile</h1>
+                    <p className="page-subtitle">
+                        Manage your account information and security.
+                    </p>
+                </div>
 
-            <div className="mt-6 space-y-5">
-                <div className="rounded-2xl border border-line bg-white p-5 shadow-card sm:p-8">
+                <div className="panel p-5 sm:p-6">
                     <UpdateProfileInformationForm
                         mustVerifyEmail={mustVerifyEmail}
                         status={status}
@@ -31,11 +29,11 @@ export default function Edit({
                     />
                 </div>
 
-                <div className="rounded-2xl border border-line bg-white p-5 shadow-card sm:p-8">
+                <div className="panel p-5 sm:p-6">
                     <UpdatePasswordForm className="max-w-xl" />
                 </div>
 
-                <div className="rounded-2xl border border-line bg-white p-5 shadow-card sm:p-8">
+                <div className="panel p-5 sm:p-6">
                     <DeleteUserForm className="max-w-xl" />
                 </div>
             </div>

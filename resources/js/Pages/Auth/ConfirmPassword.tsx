@@ -23,9 +23,14 @@ export default function ConfirmPassword() {
         <GuestLayout>
             <Head title="Confirm Password" />
 
-            <div className="mb-4 text-sm text-gray-600">
-                This is a secure area of the application. Please confirm your
-                password before continuing.
+            <div className="mb-5">
+                <h1 className="text-lg font-semibold tracking-tight text-ink">
+                    Confirm password
+                </h1>
+                <p className="mt-1 text-[13px] leading-5 text-gray-500">
+                    This is a secure area of the application. Please confirm
+                    your password before continuing.
+                </p>
             </div>
 
             <form onSubmit={submit}>
@@ -45,10 +50,8 @@ export default function ConfirmPassword() {
                     <InputError message={errors.password} className="mt-2" />
                 </div>
 
-                <div className="mt-4 flex items-center justify-end">
-                    <PrimaryButton className="ms-4" disabled={processing}>
-                        Confirm
-                    </PrimaryButton>
+                <div className="mt-5 flex items-center justify-end">
+                    <PrimaryButton disabled={processing}>Confirm</PrimaryButton>
                 </div>
             </form>
         </GuestLayout>

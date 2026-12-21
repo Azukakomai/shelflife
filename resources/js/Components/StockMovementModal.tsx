@@ -50,7 +50,7 @@ export default function StockMovementModal({
 
     return (
         <Modal show onClose={onClose} maxWidth="md">
-            <form onSubmit={submit} className="p-6">
+            <form onSubmit={submit} className="p-5">
                 <div className="flex items-start gap-3">
                     <span
                         className={
@@ -82,10 +82,10 @@ export default function StockMovementModal({
                         </svg>
                     </span>
                     <div className="min-w-0">
-                        <h2 className="text-lg font-semibold text-gray-900">
+                        <h2 className="text-base font-semibold text-ink">
                             {isIn ? 'Stock In' : 'Stock Out'}
                         </h2>
-                        <p className="mt-0.5 truncate text-sm text-gray-600">
+                        <p className="mt-0.5 truncate text-xs text-gray-500">
                             {product.name}{' '}
                             <span className="text-gray-400">
                                 · {product.sku}
@@ -94,23 +94,23 @@ export default function StockMovementModal({
                     </div>
                 </div>
 
-                <div className="mt-5 space-y-1.5 rounded-xl bg-canvas px-4 py-3 text-sm ring-1 ring-inset ring-line">
+                <div className="mt-4 space-y-1.5 rounded-xl bg-canvas px-4 py-3 text-[13px] ring-1 ring-inset ring-line">
                     <div className="flex items-center justify-between gap-4">
-                        <span className="text-gray-600">Current stock</span>
-                        <span className="font-semibold tabular-nums text-gray-900">
+                        <span className="text-gray-500">Current stock</span>
+                        <span className="font-medium tabular-nums text-ink">
                             {product.stock.toLocaleString()} {product.unit}
                         </span>
                     </div>
                     <div className="flex items-center justify-between gap-4">
-                        <span className="text-gray-600">
+                        <span className="text-gray-500">
                             After this {isIn ? 'addition' : 'removal'}
                         </span>
                         <span
                             className={
-                                'font-semibold tabular-nums ' +
+                                'font-medium tabular-nums ' +
                                 (insufficientStock
-                                    ? 'text-red-600'
-                                    : 'text-gray-900')
+                                    ? 'text-rose-600'
+                                    : 'text-ink')
                             }
                         >
                             {projectedStock.toLocaleString()} {product.unit}
@@ -118,7 +118,7 @@ export default function StockMovementModal({
                     </div>
                 </div>
 
-                <div className="mt-5 space-y-4">
+                <div className="mt-4 space-y-4">
                     <div>
                         <InputLabel
                             htmlFor="movement-quantity"
@@ -143,7 +143,7 @@ export default function StockMovementModal({
                             className="mt-1.5"
                         />
                         {insufficientStock && !form.errors.quantity && (
-                            <p className="mt-1.5 text-sm text-red-600">
+                            <p className="mt-1.5 text-xs leading-5 text-rose-600">
                                 Only {product.stock.toLocaleString()}{' '}
                                 {product.unit} in stock. Reduce the quantity or
                                 record a stock in first.
@@ -160,7 +160,7 @@ export default function StockMovementModal({
                             id="movement-notes"
                             rows={2}
                             maxLength={500}
-                            className="mt-1 block w-full rounded-lg border-gray-200 shadow-sm focus:border-brand-500 focus:ring-brand-500"
+                            className="mt-1 block w-full rounded-xl border-line shadow-sm focus:border-brand-400 focus:ring-brand-400"
                             placeholder={
                                 isIn
                                     ? 'e.g. Delivery from supplier, PO-1042'
@@ -178,7 +178,7 @@ export default function StockMovementModal({
                     </div>
                 </div>
 
-                <div className="mt-6 flex justify-end gap-3">
+                <div className="mt-5 flex justify-end gap-2">
                     <SecondaryButton
                         onClick={onClose}
                         disabled={form.processing}

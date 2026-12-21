@@ -12,12 +12,12 @@ export default function StockBadge({
         <span
             title={`Minimum stock: ${product.min_stock} ${product.unit}`}
             className={
-                'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ' +
+                'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset ' +
                 (isOut
-                    ? 'bg-rose-50 text-rose-700 ring-rose-600/20'
+                    ? 'bg-rose-50 text-rose-700 ring-rose-600/15'
                     : isLow
-                      ? 'bg-amber-50 text-amber-700 ring-amber-600/20'
-                      : 'bg-emerald-50 text-emerald-700 ring-emerald-600/20')
+                      ? 'bg-amber-50 text-amber-700 ring-amber-600/15'
+                      : 'bg-emerald-50 text-emerald-700 ring-emerald-600/15')
             }
         >
             <span

@@ -44,7 +44,7 @@ export default function FlashToasts() {
         >
             <div
                 className={
-                    'pointer-events-auto flex w-full max-w-md items-start gap-3 rounded-xl bg-white p-4 shadow-dropdown ring-1 ring-inset ' +
+                    'pointer-events-auto flex w-full max-w-md items-start gap-3 rounded-2xl bg-white p-4 shadow-dropdown ring-1 ring-inset ' +
                     (isSuccess ? 'ring-emerald-200' : 'ring-rose-200')
                 }
             >
@@ -84,13 +84,13 @@ export default function FlashToasts() {
                         </svg>
                     )}
                 </span>
-                <p className="flex-1 text-sm font-medium text-ink">
+                <p className="flex-1 text-[13px] font-medium text-ink">
                     {toast.message}
                 </p>
                 <button
                     type="button"
                     onClick={() => setToast(null)}
-                    className="-m-1 rounded-md p-1 text-gray-400 transition hover:text-gray-600 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                    className="-m-1 rounded-full p-1 text-gray-400 transition hover:bg-gray-100 hover:text-gray-600 focus:outline-none focus:ring-2 focus:ring-brand-500"
                     aria-label="Dismiss notification"
                 >
                     <svg

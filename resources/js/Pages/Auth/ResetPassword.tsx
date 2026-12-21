@@ -32,6 +32,15 @@ export default function ResetPassword({
         <GuestLayout>
             <Head title="Reset Password" />
 
+            <div className="mb-5">
+                <h1 className="text-lg font-semibold tracking-tight text-ink">
+                    Reset password
+                </h1>
+                <p className="mt-1 text-[13px] text-gray-500">
+                    Choose a new password for your account.
+                </p>
+            </div>
+
             <form onSubmit={submit}>
                 <div>
                     <InputLabel htmlFor="email" value="Email" />
@@ -89,8 +98,8 @@ export default function ResetPassword({
                     />
                 </div>
 
-                <div className="mt-4 flex items-center justify-end">
-                    <PrimaryButton className="ms-4" disabled={processing}>
+                <div className="mt-5 flex items-center justify-end">
+                    <PrimaryButton disabled={processing}>
                         Reset Password
                     </PrimaryButton>
                 </div>

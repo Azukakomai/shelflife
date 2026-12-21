@@ -35,7 +35,7 @@ export default function Authenticated({
             active: route().current('dashboard'),
             icon: (
                 <svg
-                    className="h-5 w-5"
+                    className="h-[18px] w-[18px]"
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
@@ -57,7 +57,7 @@ export default function Authenticated({
             badge: lowStockCount,
             icon: (
                 <svg
-                    className="h-5 w-5"
+                    className="h-[18px] w-[18px]"
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
@@ -78,7 +78,7 @@ export default function Authenticated({
             active: route().current('stock-logs.*'),
             icon: (
                 <svg
-                    className="h-5 w-5"
+                    className="h-[18px] w-[18px]"
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
@@ -120,14 +120,14 @@ export default function Authenticated({
 
             <aside
                 className={
-                    'fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-line bg-white transition-transform duration-200 ease-in-out lg:translate-x-0 ' +
+                    'fixed inset-y-0 left-0 z-50 flex w-60 flex-col border-r border-line bg-white transition-transform duration-200 ease-in-out lg:translate-x-0 ' +
                     (sidebarOpen ? 'translate-x-0' : '-translate-x-full')
                 }
             >
-                <div className="flex h-16 shrink-0 items-center justify-between border-b border-line px-5">
+                <div className="flex h-16 shrink-0 items-center justify-between px-4">
                     <Link
                         href={route('dashboard')}
-                        className="flex items-center gap-3"
+                        className="flex items-center gap-2.5"
                         onClick={closeSidebar}
                     >
                         <span
@@ -149,10 +149,10 @@ export default function Authenticated({
                             </svg>
                         </span>
                         <span className="leading-tight">
-                            <span className="block text-base font-bold tracking-tight text-ink">
+                            <span className="block text-[15px] font-semibold tracking-tight text-ink">
                                 Shelflife
                             </span>
-                            <span className="block text-[11px] font-medium uppercase tracking-[0.14em] text-gray-400">
+                            <span className="block text-[11px] text-gray-400">
                                 Inventory
                             </span>
                         </span>
@@ -174,8 +174,8 @@ export default function Authenticated({
                     </button>
                 </div>
 
-                <nav className="flex-1 overflow-y-auto px-4 py-5">
-                    <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-gray-400">
+                <nav className="flex flex-1 flex-col overflow-y-auto px-3 py-4">
+                    <p className="mb-2 px-2.5 text-[11px] font-medium text-gray-400">
                         Menu
                     </p>
                     <div className="space-y-1">
@@ -186,12 +186,21 @@ export default function Authenticated({
                                 active={item.active}
                                 onClick={closeSidebar}
                             >
-                                {item.icon}
+                                <span
+                                    className={
+                                        'flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition ' +
+                                        (item.active
+                                            ? 'bg-white text-brand-600 shadow-sm'
+                                            : 'bg-canvas text-gray-500 group-hover:text-gray-700')
+                                    }
+                                >
+                                    {item.icon}
+                                </span>
                                 <span>{item.name}</span>
                                 {'badge' in item &&
                                     typeof item.badge === 'number' &&
                                     item.badge > 0 && (
-                                        <span className="ms-auto inline-flex min-w-[1.5rem] items-center justify-center rounded-full bg-rose-50 px-1.5 py-0.5 text-[11px] font-semibold text-rose-600 ring-1 ring-inset ring-rose-600/10">
+                                        <span className="ms-auto inline-flex min-w-[1.5rem] items-center justify-center rounded-full bg-rose-50 px-1.5 py-0.5 text-[11px] font-medium text-rose-600">
                                             {item.badge}
                                         </span>
                                     )}
@@ -199,73 +208,88 @@ export default function Authenticated({
                         ))}
                     </div>
 
-                    <div className="mt-8 rounded-2xl bg-gradient-to-br from-brand-600 to-brand-800 p-4 text-white shadow-soft">
+                    <p className="mb-2 mt-6 px-2.5 text-[11px] font-medium text-gray-400">
+                        Account
+                    </p>
+                    <NavLink
+                        href={route('profile.edit')}
+                        active={route().current('profile.*')}
+                        onClick={closeSidebar}
+                    >
                         <span
-                            className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/15"
-                            aria-hidden="true"
+                            className={
+                                'flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition ' +
+                                (route().current('profile.*')
+                                    ? 'bg-white text-brand-600 shadow-sm'
+                                    : 'bg-canvas text-gray-500 group-hover:text-gray-700')
+                            }
                         >
                             <svg
-                                className="h-4 w-4"
-                                viewBox="0 0 20 20"
-                                fill="currentColor"
+                                className="h-[18px] w-[18px]"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth={1.8}
+                                aria-hidden="true"
                             >
                                 <path
-                                    fillRule="evenodd"
-                                    d="M10 2a6 6 0 00-6 6c0 1.887-.454 3.665-1.257 5.226a.75.75 0 00.643 1.118h13.228a.75.75 0 00.643-1.118A11.943 11.943 0 0111 8a6 6 0 00-1-6zm1.5 15.5a1.5 1.5 0 01-3 0h3z"
-                                    clipRule="evenodd"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z"
                                 />
                             </svg>
                         </span>
-                        <p className="mt-3 text-sm font-semibold">
-                            Low-stock alerts
-                        </p>
-                        <p className="mt-1 text-xs leading-relaxed text-brand-100">
-                            {lowStockCount > 0
-                                ? `${lowStockCount} ${
-                                      lowStockCount === 1
-                                          ? 'product needs'
-                                          : 'products need'
-                                  } restocking.`
-                                : 'Every product is above its minimum level.'}
-                        </p>
-                        <Link
-                            href={`${route('dashboard')}#low-stock`}
-                            onClick={closeSidebar}
-                            className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-white underline-offset-2 hover:underline"
-                        >
-                            Review stock
-                            <span aria-hidden="true">→</span>
-                        </Link>
+                        <span>Profile</span>
+                    </NavLink>
+
+                    <div className="mt-auto pt-5">
+                        <div className="rounded-2xl bg-gradient-to-br from-brand-600 to-brand-800 p-4 text-white shadow-soft">
+                            <span
+                                className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/15"
+                                aria-hidden="true"
+                            >
+                                <svg
+                                    className="h-4 w-4"
+                                    viewBox="0 0 20 20"
+                                    fill="currentColor"
+                                >
+                                    <path
+                                        fillRule="evenodd"
+                                        d="M10 2a6 6 0 00-6 6c0 1.887-.454 3.665-1.257 5.226a.75.75 0 00.643 1.118h13.228a.75.75 0 00.643-1.118A11.943 11.943 0 0111 8a6 6 0 00-1-6zm1.5 15.5a1.5 1.5 0 01-3 0h3z"
+                                        clipRule="evenodd"
+                                    />
+                                </svg>
+                            </span>
+                            <p className="mt-3 text-sm font-semibold">
+                                Low-stock alerts
+                            </p>
+                            <p className="mt-1 text-xs leading-5 text-brand-100">
+                                {lowStockCount > 0
+                                    ? `${lowStockCount} ${
+                                          lowStockCount === 1
+                                              ? 'product is'
+                                              : 'products are'
+                                      } at or below minimum stock.`
+                                    : 'Every product is above its minimum level.'}
+                            </p>
+                            <Link
+                                href={`${route('dashboard')}#low-stock`}
+                                onClick={closeSidebar}
+                                className="mt-3 inline-flex w-full items-center justify-center rounded-full bg-white px-3 py-2 text-xs font-semibold text-brand-700 transition hover:bg-brand-50 focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-brand-700"
+                            >
+                                Review stock
+                            </Link>
+                        </div>
                     </div>
                 </nav>
-
-                <div className="border-t border-line p-4">
-                    <Link
-                        href={route('profile.edit')}
-                        onClick={closeSidebar}
-                        className="flex items-center gap-3 rounded-xl px-2 py-2 transition hover:bg-gray-50"
-                    >
-                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-100 text-xs font-bold text-brand-700">
-                            {initialsOf(user.name)}
-                        </span>
-                        <span className="min-w-0 leading-tight">
-                            <span className="block truncate text-sm font-semibold text-ink">
-                                {user.name}
-                            </span>
-                            <span className="block truncate text-xs text-gray-500">
-                                {user.email}
-                            </span>
-                        </span>
-                    </Link>
-                </div>
             </aside>
 
-            <div className="lg:pl-64">
-                <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-line bg-white/85 px-4 backdrop-blur-md sm:gap-4 sm:px-6 lg:px-8">
+            <div className="lg:pl-60">
+                <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-line bg-white/90 px-4 backdrop-blur-md sm:px-6 lg:px-8">
                     <button
                         type="button"
                         onClick={() => setSidebarOpen(true)}
-                        className="rounded-xl border border-line bg-white p-2 text-gray-500 transition hover:bg-gray-50 hover:text-ink focus:outline-none focus:ring-2 focus:ring-brand-500 lg:hidden"
+                        className="flex h-9 w-9 items-center justify-center rounded-full border border-line bg-white text-gray-500 transition hover:bg-gray-50 hover:text-ink focus:outline-none focus:ring-2 focus:ring-brand-500 lg:hidden"
                         aria-label="Open navigation"
                     >
                         <svg
@@ -286,7 +310,7 @@ export default function Authenticated({
 
                     <form
                         onSubmit={submitSearch}
-                        className="relative hidden w-full max-w-md sm:block"
+                        className="relative hidden w-full max-w-sm sm:block"
                         role="search"
                     >
                         <svg
@@ -305,20 +329,20 @@ export default function Authenticated({
                             type="search"
                             value={search}
                             onChange={(event) => setSearch(event.target.value)}
-                            placeholder="Search products by name or SKU…"
+                            placeholder="Search products…"
                             aria-label="Search products"
-                            className="w-full rounded-xl border border-line bg-canvas py-2.5 pl-10 pr-4 text-sm text-ink placeholder:text-gray-400 focus:border-brand-300 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+                            className="w-full rounded-full border border-line bg-canvas py-2 pl-9 pr-4 text-[13px] text-ink placeholder:text-gray-400 focus:border-brand-300 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/20"
                         />
                     </form>
 
-                    <div className="ms-auto flex items-center gap-2 sm:gap-3">
+                    <div className="ms-auto flex items-center gap-1.5 sm:gap-2">
                         <Link
                             href={`${route('dashboard')}#low-stock`}
-                            className="relative rounded-xl border border-line bg-white p-2.5 text-gray-500 transition hover:bg-gray-50 hover:text-ink focus:outline-none focus:ring-2 focus:ring-brand-500"
+                            className="relative flex h-9 w-9 items-center justify-center rounded-full border border-line bg-white text-gray-500 transition hover:bg-gray-50 hover:text-ink focus:outline-none focus:ring-2 focus:ring-brand-500"
                             aria-label={`Low-stock alerts: ${lowStockCount}`}
                         >
                             <svg
-                                className="h-5 w-5"
+                                className="h-[18px] w-[18px]"
                                 viewBox="0 0 24 24"
                                 fill="none"
                                 stroke="currentColor"
@@ -332,28 +356,26 @@ export default function Authenticated({
                                 />
                             </svg>
                             {lowStockCount > 0 && (
-                                <span className="absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white ring-2 ring-white">
+                                <span className="absolute -right-0.5 -top-0.5 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-semibold text-white ring-2 ring-white">
                                     {lowStockCount}
                                 </span>
                             )}
                         </Link>
 
-                        <div className="hidden h-8 w-px bg-line sm:block" />
-
                         <Dropdown>
                             <Dropdown.Trigger>
                                 <button
                                     type="button"
-                                    className="flex items-center gap-2.5 rounded-xl p-1 pr-1.5 transition hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-brand-500 sm:pr-2"
+                                    className="flex items-center gap-2.5 rounded-full p-0.5 pr-1 transition hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-brand-500 sm:pr-2"
                                 >
-                                    <span className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-100 text-xs font-bold text-brand-700">
+                                    <span className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-100 text-xs font-semibold text-brand-700">
                                         {initialsOf(user.name)}
                                     </span>
                                     <span className="hidden min-w-0 text-left leading-tight sm:block">
-                                        <span className="block max-w-[10rem] truncate text-sm font-semibold text-ink">
+                                        <span className="block max-w-[10rem] truncate text-[13px] font-medium text-ink">
                                             {user.name}
                                         </span>
-                                        <span className="block max-w-[10rem] truncate text-xs text-gray-500">
+                                        <span className="block max-w-[10rem] truncate text-[11px] text-gray-400">
                                             {user.email}
                                         </span>
                                     </span>
@@ -396,7 +418,7 @@ export default function Authenticated({
                     </div>
                 )}
 
-                <main className="px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+                <main className="px-4 py-5 sm:px-6 lg:px-8 lg:py-6">
                     <div className="mx-auto max-w-[1440px]">{children}</div>
                 </main>
             </div>
