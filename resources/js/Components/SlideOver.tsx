@@ -29,7 +29,7 @@ export default function SlideOver({
                     leaveTo="opacity-0"
                 >
                     <div
-                        className="fixed inset-0 bg-gray-500/75"
+                        className="fixed inset-0 bg-ink/50 backdrop-blur-sm"
                         aria-hidden="true"
                     />
                 </TransitionChild>
@@ -45,15 +45,15 @@ export default function SlideOver({
                                 leaveFrom="translate-x-0"
                                 leaveTo="translate-x-full"
                             >
-                                <DialogPanel className="pointer-events-auto flex h-full w-screen max-w-lg flex-col bg-white shadow-xl">
-                                    <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4">
-                                        <DialogTitle className="text-lg font-semibold text-gray-900">
+                                <DialogPanel className="pointer-events-auto flex h-full w-screen max-w-lg flex-col border-l border-line bg-white shadow-dropdown">
+                                    <div className="flex items-center justify-between border-b border-line px-6 py-5">
+                                        <DialogTitle className="text-lg font-semibold text-ink">
                                             {title}
                                         </DialogTitle>
                                         <button
                                             type="button"
                                             onClick={onClose}
-                                            className="-m-2 rounded-md p-2 text-gray-400 transition hover:text-gray-600 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                            className="-m-2 rounded-lg p-2 text-gray-400 transition hover:bg-gray-100 hover:text-gray-600 focus:outline-none focus:ring-2 focus:ring-brand-500"
                                             aria-label="Close panel"
                                         >
                                             <svg

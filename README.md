@@ -183,7 +183,7 @@ Legend:
 | `composer.json` / `composer.lock` | Scaffold / generated | PHP dependencies and scripts (`composer setup`, `composer test`) |
 | `package.json` / `package-lock.json` | Edited / generated | JS dependencies; `build` = `tsc && vite build`, `dev` = `vite` |
 | `vite.config.js` | Scaffold | Vite entry `resources/js/app.tsx`, React plugin, Laravel refresh |
-| `tailwind.config.js` | Scaffold | Scans `resources/js/**/*.tsx`, adds Figtree font and forms plugin |
+| `tailwind.config.js` | Edited | Scans `resources/js/**/*.tsx`; adds `Inter` font, brand purple, canvas/ink/line colors and card/soft/dropdown shadows; forms plugin |
 | `postcss.config.js` | Scaffold | Tailwind + autoprefixer pipeline |
 | `tsconfig.json` | Scaffold | TypeScript config with `@/*` → `resources/js/*` alias |
 | `phpunit.xml` | Scaffold | Test env: in-memory SQLite, array cache/session, sync queue |
@@ -246,14 +246,14 @@ Route summary (27 routes):
 | `app/Http/Requests/UpdateProductRequest.php` | Added | Same rules with unique-SKU ignore; validates optional new image and `remove_image` |
 | `app/Http/Requests/StockMovementRequest.php` | Added | `type` in `in,out`, positive integer `quantity`, optional 500-char notes |
 | `app/Http/Requests/StockLogFilterRequest.php` | Added | Optional `product_id`, `type`, `date_from`, `date_to` (with `date_to >= date_from`) |
-| `app/Http/Controllers/DashboardController.php` | Added | Counts products, sums stock, loads low-stock products and 10 latest logs, renders `Dashboard` |
+| `app/Http/Controllers/DashboardController.php` | Added | Computes summary (products, stock units, stock value, category count, low-stock count), health counts, 7-day movement trend, top category stock, low-stock products and 10 latest logs; renders `Dashboard` |
 | `app/Http/Controllers/ProductController.php` | Added | Catalog search/category filter/pagination; create with image + opening stock; update (never stock); delete guard for history; image cleanup |
 | `app/Http/Controllers/StockMovementController.php` | Added | Calls `RecordStockMovement`, redirects back with a flash success message |
 | `app/Http/Controllers/StockLogController.php` | Added | Filtered/paginated history; streamed CSV export with UTF-8 BOM and the same filters |
 | `app/Http/Controllers/Controller.php` | Scaffold | Base controller |
 | `app/Http/Controllers/ProfileController.php` | Scaffold | Breeze profile edit/update/delete |
 | `app/Http/Controllers/Auth/*.php` (9 files) | Scaffold | Breeze auth flows: login, register, logout, password reset, email verification, password confirmation |
-| `app/Http/Middleware/HandleInertiaRequests.php` | Edited | Root view `app`; shares `auth.user`, `flash.success`, `flash.error`, `timezone` with every page |
+| `app/Http/Middleware/HandleInertiaRequests.php` | Edited | Root view `app`; shares `auth.user`, `flash.success`, `flash.error`, `timezone`, and `lowStockCount` with every page |
 | `app/Http/Requests/ProfileUpdateRequest.php` | Scaffold | Breeze profile validation |
 | `app/Http/Requests/Auth/LoginRequest.php` | Scaffold | Breeze login validation/throttling |
 | `app/Providers/AppServiceProvider.php` | Scaffold | Empty service provider; app bootstrapping hook |
@@ -281,16 +281,16 @@ Route summary (27 routes):
 
 | File | Status | Purpose / connections |
 | --- | --- | --- |
-| `resources/views/app.blade.php` | Scaffold | Only Blade view; loads Ziggy routes, Vite entry, Inertia page |
-| `resources/css/app.css` | Scaffold | Tailwind base/components/utilities |
+| `resources/views/app.blade.php` | Edited | Only Blade view; loads Inter font, Ziggy routes, Vite entry, Inertia page |
+| `resources/css/app.css` | Edited | Tailwind layers; base canvas/ink colors and brand text selection |
 | `resources/js/app.tsx` | Scaffold | Boots Inertia, resolves `./Pages/<name>.tsx`, sets page titles |
-| `resources/js/types/index.d.ts` | Edited | Shared `User`, `Category`, `Product`, `StockLog`, `Paginator`, `PageProps` types |
+| `resources/js/types/index.d.ts` | Edited | Shared `User`, `Category`, `Product`, `StockLog`, `Paginator`, `PageProps` (including `lowStockCount`) types |
 | `resources/js/types/global.d.ts` | Scaffold | Global `route()` (Ziggy) and axios typings; extends Inertia page props |
 | `resources/js/types/vite-env.d.ts` | Scaffold | Vite env typings |
 | `resources/js/lib/format.ts` | Added | `formatDateTime()` (uses shared timezone) and `formatSignedQuantity()` |
-| `resources/js/Layouts/AuthenticatedLayout.tsx` | Edited | App shell: logo, Dashboard/Products/Stock History nav, user dropdown, mobile nav, flash toasts |
-| `resources/js/Layouts/GuestLayout.tsx` | Scaffold | Auth-page shell |
-| `resources/js/Pages/Dashboard.tsx` | Edited | Summary cards, low-stock table, 10 recent movements |
+| `resources/js/Layouts/AuthenticatedLayout.tsx` | Edited | App shell: fixed sidebar (logo, Dashboard/Products/Stock History with low-stock badge, alert card, user link), sticky top bar (product search, low-stock bell, user dropdown), mobile drawer, flash toasts |
+| `resources/js/Layouts/GuestLayout.tsx` | Edited | Branded auth-page shell (Shelflife logo + card on canvas) |
+| `resources/js/Pages/Dashboard.tsx` | Edited | KPI cards (products, units, low stock, stock value), 7-day stock movement area chart, inventory health donut, category stock bars, low-stock table, 10 recent movements |
 | `resources/js/Pages/Products/Index.tsx` | Added | Search/category filter, paginated table, row actions, delete confirmation, hosts the product slide-over and movement modal |
 | `resources/js/Pages/StockLogs/Index.tsx` | Added | Product/type/date filter form, paginated history table, CSV export link preserving filters |
 | `resources/js/Pages/Auth/*.tsx` (6 files) | Scaffold | Login, Register, Forgot/Reset Password, Confirm Password, Verify Email |
@@ -339,7 +339,8 @@ Route summary (27 routes):
 ```text
 routes/web.php
   → DashboardController@__invoke
-      → Product::lowStock() + Product::count() + Product::sum('stock')
+      → Product::lowStock(), health counts, category stock sums, 7-day trend
+      → summary: counts, total stock units, stock value, category count
       → StockLog latest 10 with product + user
   → Inertia::render('Dashboard')
       → resources/js/Pages/Dashboard.tsx

@@ -10,7 +10,7 @@ export default function ProductThumbnail({
     return (
         <span
             className={
-                'inline-flex shrink-0 items-center justify-center overflow-hidden rounded-lg bg-gray-100 ring-1 ring-inset ring-gray-200 ' +
+                'inline-flex shrink-0 items-center justify-center overflow-hidden rounded-xl bg-brand-50 ring-1 ring-inset ring-brand-100 ' +
                 className
             }
         >
@@ -22,7 +22,7 @@ export default function ProductThumbnail({
                 />
             ) : (
                 <svg
-                    className="h-1/2 w-1/2 text-gray-300"
+                    className="h-1/2 w-1/2 text-brand-400"
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"

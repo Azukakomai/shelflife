@@ -13,11 +13,11 @@ export default function Pagination<T>({
     }
 
     return (
-        <div className="flex flex-col items-center justify-between gap-3 border-t border-gray-200 px-4 py-3 sm:flex-row sm:px-6">
-            <p className="text-sm text-gray-600">
-                Showing <span className="font-medium">{paginator.from}</span>{' '}
-                to <span className="font-medium">{paginator.to}</span> of{' '}
-                <span className="font-medium">{paginator.total}</span> {noun}
+        <div className="flex flex-col items-center justify-between gap-3 border-t border-line px-4 py-4 sm:flex-row sm:px-6">
+            <p className="text-sm text-gray-500">
+                Showing <span className="font-semibold text-ink">{paginator.from}</span>{' '}
+                to <span className="font-semibold text-ink">{paginator.to}</span> of{' '}
+                <span className="font-semibold text-ink">{paginator.total}</span> {noun}
             </p>
 
             {paginator.last_page > 1 && (
@@ -32,10 +32,10 @@ export default function Pagination<T>({
                                 href={link.url}
                                 preserveState
                                 className={
-                                    'rounded-md border px-3 py-1.5 text-sm font-medium transition focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-1 ' +
+                                    'inline-flex min-w-[2rem] items-center justify-center rounded-lg border px-3 py-1.5 text-sm font-medium transition focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-1 ' +
                                     (link.active
-                                        ? 'border-gray-800 bg-gray-800 text-white'
-                                        : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50')
+                                        ? 'border-brand-600 bg-brand-600 text-white shadow-sm'
+                                        : 'border-line bg-white text-gray-600 hover:bg-brand-50 hover:text-brand-700')
                                 }
                                 dangerouslySetInnerHTML={{
                                     __html: link.label,
@@ -44,7 +44,7 @@ export default function Pagination<T>({
                         ) : (
                             <span
                                 key={index}
-                                className="rounded-md border border-gray-200 bg-white px-3 py-1.5 text-sm text-gray-400"
+                                className="inline-flex min-w-[2rem] items-center justify-center rounded-lg border border-line bg-white px-3 py-1.5 text-sm text-gray-300"
                                 dangerouslySetInnerHTML={{
                                     __html: link.label,
                                 }}

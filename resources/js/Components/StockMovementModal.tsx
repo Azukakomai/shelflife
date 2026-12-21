@@ -94,7 +94,7 @@ export default function StockMovementModal({
                     </div>
                 </div>
 
-                <div className="mt-5 space-y-1.5 rounded-lg bg-gray-50 px-4 py-3 text-sm ring-1 ring-inset ring-gray-200">
+                <div className="mt-5 space-y-1.5 rounded-xl bg-canvas px-4 py-3 text-sm ring-1 ring-inset ring-line">
                     <div className="flex items-center justify-between gap-4">
                         <span className="text-gray-600">Current stock</span>
                         <span className="font-semibold tabular-nums text-gray-900">
@@ -160,7 +160,7 @@ export default function StockMovementModal({
                             id="movement-notes"
                             rows={2}
                             maxLength={500}
-                            className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
+                            className="mt-1 block w-full rounded-lg border-gray-200 shadow-sm focus:border-brand-500 focus:ring-brand-500"
                             placeholder={
                                 isIn
                                     ? 'e.g. Delivery from supplier, PO-1042'

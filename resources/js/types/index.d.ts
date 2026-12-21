@@ -71,4 +71,5 @@ export type PageProps<
         error?: string | null;
     };
     timezone: string;
+    lowStockCount: number;
 };

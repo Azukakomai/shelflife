@@ -13,7 +13,7 @@ import { ChangeEvent, FormEvent, useEffect, useState } from 'react';
 const UNIT_SUGGESTIONS = ['pcs', 'box', 'kg', 'ltr', 'pack'];
 
 const selectClass =
-    'mt-1 block w-full rounded-md border-gray-300 py-2 pl-3 pr-8 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500';
+    'mt-1 block w-full rounded-lg border-gray-200 py-2 pl-3 pr-8 text-sm shadow-sm focus:border-brand-500 focus:ring-brand-500';
 
 export default function ProductFormSlideOver({
     product,
@@ -111,7 +111,7 @@ export default function ProductFormSlideOver({
                                     type="file"
                                     accept="image/jpeg,image/png,image/webp"
                                     onChange={onImageChange}
-                                    className="block w-full text-sm text-gray-600 file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-gray-800 file:px-3 file:py-2 file:text-xs file:font-semibold file:uppercase file:tracking-widest file:text-white hover:file:bg-gray-700"
+                                    className="block w-full text-sm text-gray-500 file:me-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-brand-700 hover:file:bg-brand-100"
                                 />
                                 <p className="mt-1.5 text-xs text-gray-500">
                                     JPG, PNG or WebP, up to 2 MB.
@@ -289,7 +289,7 @@ export default function ProductFormSlideOver({
                     </div>
 
                     {isEdit && product ? (
-                        <p className="rounded-lg bg-gray-50 px-4 py-3 text-sm text-gray-600 ring-1 ring-inset ring-gray-200">
+                        <p className="rounded-xl bg-brand-50/60 px-4 py-3 text-sm text-gray-600 ring-1 ring-inset ring-brand-100">
                             Current stock:{' '}
                             <span className="font-semibold text-gray-900">
                                 {product.stock.toLocaleString()} {product.unit}
@@ -330,7 +330,7 @@ export default function ProductFormSlideOver({
                     )}
                 </div>
 
-                <div className="sticky bottom-0 flex items-center justify-end gap-3 border-t border-gray-200 bg-gray-50 px-6 py-4">
+                <div className="sticky bottom-0 flex items-center justify-end gap-3 border-t border-line bg-white px-6 py-4">
                     <SecondaryButton onClick={onClose} disabled={form.processing}>
                         Cancel
                     </SecondaryButton>
