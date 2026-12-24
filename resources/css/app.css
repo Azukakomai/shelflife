@@ -15,12 +15,12 @@
 @layer components {
     /* Surfaces: one radius, one border, one shadow. */
     .panel {
-        @apply rounded-2xl border border-line bg-white shadow-card;
+        @apply rounded-[20px] border border-line bg-white shadow-card;
     }
 
     /* Typography: page title, card title and supporting text only. */
     .page-title {
-        @apply text-[22px] font-semibold leading-tight tracking-tight text-ink;
+        @apply text-[26px] font-semibold leading-tight tracking-[-0.025em] text-ink;
     }
 
     .page-subtitle {
@@ -32,12 +32,12 @@
     }
 
     .card-subtitle {
-        @apply mt-0.5 text-xs leading-4 text-gray-400;
+        @apply mt-0.5 text-xs leading-4 text-gray-500;
     }
 
     /* Tables: aligned with the 20px card padding. */
     .th {
-        @apply px-5 py-2.5 text-left text-[11px] font-medium text-gray-400;
+        @apply px-5 py-2.5 text-left text-[11px] font-medium text-gray-500;
     }
 
     .td {
@@ -46,15 +46,15 @@
 
     /* Pill buttons. */
     .action-pill {
-        @apply inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full bg-ink px-3.5 py-2 text-xs font-medium text-white shadow-sm transition hover:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2;
+        @apply inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full bg-ink px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2;
     }
 
     .ghost-pill {
-        @apply inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full border border-line bg-white px-3.5 py-2 text-xs font-medium text-gray-600 shadow-sm transition hover:bg-gray-50 hover:text-ink focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-1;
+        @apply inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full border border-line bg-white px-3.5 py-2 text-xs font-medium text-gray-600 shadow-sm transition hover:border-brand-200 hover:bg-brand-50/60 hover:text-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-1;
     }
 
     .icon-button {
-        @apply inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-line bg-white text-gray-400 shadow-sm transition hover:bg-gray-50 hover:text-ink focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-1;
+        @apply inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-transparent bg-canvas text-gray-500 transition hover:bg-brand-50 hover:text-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-1;
     }
 
     .select-field {
