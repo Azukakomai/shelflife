@@ -6,31 +6,48 @@ import ProductThumbnail from '@/Components/ProductThumbnail';
 import SecondaryButton from '@/Components/SecondaryButton';
 import SlideOver from '@/Components/SlideOver';
 import TextInput from '@/Components/TextInput';
-import { Category, Product } from '@/types';
-import { useForm } from '@inertiajs/react';
-import { ChangeEvent, FormEvent, useEffect, useState } from 'react';
-
-const UNIT_SUGGESTIONS = ['pcs', 'box', 'kg', 'ltr', 'pack'];
+import { Category, Product, Unit } from '@/types';
+import { useForm, usePage } from '@inertiajs/react';
+import { ChangeEvent, FormEvent, useEffect, useRef, useState } from 'react';
 
 const selectClass = 'select-field mt-1 block w-full';
 
 export default function ProductFormSlideOver({
     product,
     categories,
+    units,
+    onManageCategories,
+    onManageUnits,
     onClose,
 }: {
     product: Product | null;
     categories: Category[];
+    units: Unit[];
+    onManageCategories?: () => void;
+    onManageUnits?: () => void;
     onClose: () => void;
 }) {
+    const { priceUnit } = usePage().props;
     const isEdit = product !== null;
+    const defaultUnit =
+        product?.unit ??
+        units.find((unit) => unit.name === 'pcs')?.name ??
+        units[0]?.name ??
+        'pcs';
+
+    const unitOptions = Array.from(
+        new Set([
+            ...units.map((unit) => unit.name),
+            ...(product?.unit ? [product.unit] : []),
+        ]),
+    );
 
     const form = useForm({
         sku: product?.sku ?? '',
         name: product?.name ?? '',
         category_id:
             product?.category_id != null ? String(product.category_id) : '',
-        unit: product?.unit ?? 'pcs',
+        unit: defaultUnit,
         min_stock: product ? String(product.min_stock) : '5',
         price: product?.price ?? '',
         opening_stock: '',
@@ -39,6 +56,31 @@ export default function ProductFormSlideOver({
     });
 
     const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+
+    const previousProductUnit = useRef(product?.unit);
+
+    useEffect(() => {
+        if (
+            product &&
+            previousProductUnit.current !== undefined &&
+            product.unit !== previousProductUnit.current
+        ) {
+            form.setData('unit', product.unit);
+        }
+
+        previousProductUnit.current = product?.unit;
+    }, [product?.unit]);
+
+    useEffect(() => {
+        if (
+            form.data.category_id !== '' &&
+            !categories.some(
+                (category) => String(category.id) === form.data.category_id,
+            )
+        ) {
+            form.setData('category_id', '');
+        }
+    }, [categories, form.data.category_id]);
 
     useEffect(() => {
         return () => {
@@ -160,10 +202,21 @@ export default function ProductFormSlideOver({
                         </div>
 
                         <div>
-                            <InputLabel
-                                htmlFor="product-category"
-                                value="Category"
-                            />
+                            <div className="flex items-center justify-between gap-2">
+                                <InputLabel
+                                    htmlFor="product-category"
+                                    value="Category"
+                                />
+                                {onManageCategories && (
+                                    <button
+                                        type="button"
+                                        onClick={onManageCategories}
+                                        className="text-[11px] font-medium text-brand-600 hover:text-brand-700 focus:outline-none focus:underline"
+                                    >
+                                        Edit categories
+                                    </button>
+                                )}
+                            </div>
                             <select
                                 id="product-category"
                                 className={selectClass}
@@ -213,24 +266,36 @@ export default function ProductFormSlideOver({
 
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                         <div>
-                            <InputLabel htmlFor="product-unit" value="Unit" />
-                            <TextInput
+                            <div className="flex items-center justify-between gap-2">
+                                <InputLabel
+                                    htmlFor="product-unit"
+                                    value="Unit"
+                                />
+                                {onManageUnits && (
+                                    <button
+                                        type="button"
+                                        onClick={onManageUnits}
+                                        className="text-[11px] font-medium text-brand-600 hover:text-brand-700 focus:outline-none focus:underline"
+                                    >
+                                        Edit units
+                                    </button>
+                                )}
+                            </div>
+                            <select
                                 id="product-unit"
-                                list="product-unit-options"
-                                className="mt-1 block w-full"
+                                className={selectClass}
                                 value={form.data.unit}
                                 onChange={(event) =>
                                     form.setData('unit', event.target.value)
                                 }
-                                maxLength={20}
-                                placeholder="pcs"
                                 required
-                            />
-                            <datalist id="product-unit-options">
-                                {UNIT_SUGGESTIONS.map((unit) => (
-                                    <option key={unit} value={unit} />
+                            >
+                                {unitOptions.map((unit) => (
+                                    <option key={unit} value={unit}>
+                                        {unit}
+                                    </option>
                                 ))}
-                            </datalist>
+                            </select>
                             <InputError
                                 message={form.errors.unit}
                                 className="mt-1.5"
@@ -266,20 +331,36 @@ export default function ProductFormSlideOver({
                         <div>
                             <InputLabel
                                 htmlFor="product-price"
-                                value="Price (optional)"
+                                value={`Price (${priceUnit}, optional)`}
                             />
-                            <TextInput
-                                id="product-price"
-                                type="number"
-                                min="0"
-                                step="0.01"
-                                className="mt-1 block w-full"
-                                value={form.data.price}
-                                onChange={(event) =>
-                                    form.setData('price', event.target.value)
-                                }
-                                placeholder="0.00"
-                            />
+                            <div className="relative mt-1">
+                                <span
+                                    className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-xs font-semibold text-gray-500"
+                                    aria-hidden="true"
+                                >
+                                    {priceUnit}
+                                </span>
+                                <TextInput
+                                    id="product-price"
+                                    type="number"
+                                    min="0"
+                                    step="0.01"
+                                    className={
+                                        'block w-full ' +
+                                        (priceUnit === 'IDR' ? 'pl-11' : 'pl-7')
+                                    }
+                                    value={form.data.price}
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'price',
+                                            event.target.value,
+                                        )
+                                    }
+                                    placeholder={
+                                        priceUnit === 'IDR' ? '0' : '0.00'
+                                    }
+                                />
+                            </div>
                             <InputError
                                 message={form.errors.price}
                                 className="mt-1.5"

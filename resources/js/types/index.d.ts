@@ -8,7 +8,16 @@ export interface User {
 export interface Category {
     id: number;
     name: string;
+    products_count?: number;
 }
+
+export interface Unit {
+    id: number;
+    name: string;
+    products_count?: number;
+}
+
+export type PriceUnit = '$' | 'IDR';
 
 export interface Product {
     id: number;
@@ -72,4 +81,5 @@ export type PageProps<
     };
     timezone: string;
     lowStockCount: number;
+    priceUnit: PriceUnit;
 };

@@ -8,6 +8,7 @@ use App\Http\Requests\UpdateProductRequest;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\StockLog;
+use App\Models\Unit;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -50,7 +51,8 @@ class ProductController extends Controller
 
         return Inertia::render('Products/Index', [
             'products' => $products,
-            'categories' => Category::query()->orderBy('name')->get(['id', 'name']),
+            'categories' => Category::query()->withCount('products')->orderBy('name')->get(['id', 'name']),
+            'units' => Unit::query()->withCount('products')->orderBy('name')->get(['id', 'name']),
             'filters' => [
                 'search' => $search,
                 'category' => $categoryId,
@@ -67,6 +69,8 @@ class ProductController extends Controller
         $openingStock = (int) ($data['opening_stock'] ?? 0);
 
         $product = DB::transaction(function () use ($request, $data, $openingStock, $recordStockMovement): Product {
+            Unit::query()->firstOrCreate(['name' => $data['unit']]);
+
             $product = Product::create([
                 'category_id' => $data['category_id'] ?? null,
                 'sku' => $data['sku'],
@@ -118,6 +122,8 @@ class ProductController extends Controller
         if (array_key_exists('image_path', $attributes) && $previousImage !== null) {
             Storage::disk('public')->delete($previousImage);
         }
+
+        Unit::query()->firstOrCreate(['name' => $data['unit']]);
 
         return back()->with('success', "Product \"{$product->name}\" updated.");
     }

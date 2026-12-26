@@ -2,7 +2,7 @@ import ProductThumbnail from '@/Components/ProductThumbnail';
 import StockBadge from '@/Components/StockBadge';
 import TypeBadge from '@/Components/TypeBadge';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import { formatDateTime, formatSignedQuantity } from '@/lib/format';
+import { formatDateTime, formatPrice, formatSignedQuantity } from '@/lib/format';
 import { PageProps, Product, StockLog } from '@/types';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
@@ -69,10 +69,6 @@ const OUT_COLOR = '#F43F5E';
 const CATEGORY_SEGMENTS = 18;
 
 const numberFormat = new Intl.NumberFormat('en-US');
-const decimalFormat = new Intl.NumberFormat('en-US', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-});
 
 function formatNumber(value: number): string {
     return numberFormat.format(value);
@@ -536,7 +532,7 @@ export default function Dashboard({
     lowStockProducts: Product[];
     recentLogs: StockLog[];
 }>) {
-    const { auth, timezone } = usePage().props;
+    const { auth, timezone, priceUnit } = usePage().props;
 
     const [prompt, setPrompt] = useState('');
     const [listening, setListening] = useState(false);
@@ -685,7 +681,7 @@ export default function Dashboard({
         },
         {
             name: 'Stock Value',
-            value: decimalFormat.format(summary.totalStockValue),
+            value: formatPrice(summary.totalStockValue, priceUnit),
             pill: 'Catalog value',
             pillClass: 'bg-emerald-50 text-emerald-700',
             helper: 'Units × unit price',

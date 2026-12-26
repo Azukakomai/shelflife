@@ -1,4 +1,5 @@
 import DangerButton from '@/Components/DangerButton';
+import ManageCatalogOptionSlideOver from '@/Components/ManageCatalogOptionSlideOver';
 import Modal from '@/Components/Modal';
 import Pagination from '@/Components/Pagination';
 import ProductFormSlideOver from '@/Components/ProductFormSlideOver';
@@ -8,14 +9,17 @@ import StockBadge from '@/Components/StockBadge';
 import StockMovementModal from '@/Components/StockMovementModal';
 import TextInput from '@/Components/TextInput';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import { formatPrice } from '@/lib/format';
 import {
     Category,
     PageProps,
     Paginator,
+    PriceUnit,
     Product,
     StockLogType,
+    Unit,
 } from '@/types';
-import { Head, router } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 
 const selectClass = 'select-field block w-full';
@@ -26,12 +30,15 @@ const rowPillClass =
 export default function Index({
     products,
     categories,
+    units,
     filters,
 }: PageProps<{
     products: Paginator<Product>;
     categories: Category[];
+    units: Unit[];
     filters: { search: string; category: number | null };
 }>) {
+    const { priceUnit } = usePage().props;
     const appliedSearch = filters.search ?? '';
     const appliedCategory = filters.category;
     const hasActiveFilters = appliedSearch !== '' || appliedCategory !== null;
@@ -43,6 +50,10 @@ export default function Index({
         product: Product | null;
     }>({ open: false, product: null });
 
+    const [manageCategoriesOpen, setManageCategoriesOpen] = useState(false);
+    const [manageUnitsOpen, setManageUnitsOpen] = useState(false);
+    const [updatingPriceUnit, setUpdatingPriceUnit] = useState(false);
+
     const [movement, setMovement] = useState<{
         product: Product;
         type: StockLogType;
@@ -52,6 +63,13 @@ export default function Index({
         null,
     );
     const [deleting, setDeleting] = useState(false);
+
+    const activeEditingProduct =
+        productForm.product !== null
+            ? (products.data.find(
+                  (item) => item.id === productForm.product?.id,
+              ) ?? productForm.product)
+            : null;
 
     // Keep the input in sync when the applied filters change (back/forward, reset).
     useEffect(() => {
@@ -111,6 +129,22 @@ export default function Index({
     const closeProductForm = () =>
         setProductForm({ open: false, product: null });
 
+    const updatePriceUnit = (nextPriceUnit: PriceUnit) => {
+        if (nextPriceUnit === priceUnit || updatingPriceUnit) {
+            return;
+        }
+
+        router.put(
+            route('settings.price-unit.update'),
+            { price_unit: nextPriceUnit },
+            {
+                preserveScroll: true,
+                onStart: () => setUpdatingPriceUnit(true),
+                onFinish: () => setUpdatingPriceUnit(false),
+            },
+        );
+    };
+
     const confirmDelete = () => {
         if (!deletingProduct) {
             return;
@@ -138,21 +172,72 @@ export default function Index({
                             Manage your catalog, stock levels and pricing.
                         </p>
                     </div>
-                    <button
-                        type="button"
-                        onClick={openCreateForm}
-                        className="action-pill self-start sm:self-auto"
-                    >
-                        <svg
-                            className="h-3.5 w-3.5"
-                            viewBox="0 0 20 20"
-                            fill="currentColor"
-                            aria-hidden="true"
+                    <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+                        <div
+                            role="group"
+                            aria-label="Price unit"
+                            className="inline-flex items-center rounded-full border border-line bg-white p-0.5 shadow-sm"
                         >
-                            <path d="M10.75 4.75a.75.75 0 00-1.5 0v4.5h-4.5a.75.75 0 000 1.5h4.5v4.5a.75.75 0 001.5 0v-4.5h4.5a.75.75 0 000-1.5h-4.5v-4.5z" />
-                        </svg>
-                        Add product
-                    </button>
+                            <span className="pl-2.5 pr-1.5 text-[11px] font-medium text-gray-500">
+                                Price unit
+                            </span>
+                            {(['$', 'IDR'] as const).map((unitOption) => {
+                                const active = priceUnit === unitOption;
+
+                                return (
+                                    <button
+                                        key={unitOption}
+                                        type="button"
+                                        onClick={() =>
+                                            updatePriceUnit(unitOption)
+                                        }
+                                        disabled={updatingPriceUnit || active}
+                                        aria-pressed={active}
+                                        className={
+                                            'rounded-full px-2.5 py-1 text-xs font-semibold transition focus:outline-none focus:ring-2 focus:ring-brand-500 ' +
+                                            (active
+                                                ? 'bg-ink text-white shadow-sm'
+                                                : 'text-gray-600 hover:bg-canvas hover:text-ink')
+                                        }
+                                    >
+                                        {unitOption}
+                                    </button>
+                                );
+                            })}
+                        </div>
+
+                        <button
+                            type="button"
+                            onClick={() => setManageCategoriesOpen(true)}
+                            className="ghost-pill"
+                        >
+                            Categories
+                        </button>
+
+                        <button
+                            type="button"
+                            onClick={() => setManageUnitsOpen(true)}
+                            className="ghost-pill"
+                        >
+                            Units
+                        </button>
+
+                        <button
+                            type="button"
+                            onClick={openCreateForm}
+                            className="action-pill"
+                        >
+                            <svg
+                                className="h-3.5 w-3.5"
+                                viewBox="0 0 20 20"
+                                fill="currentColor"
+                                aria-hidden="true"
+                            >
+                                <path d="M10.75 4.75a.75.75 0 00-1.5 0v4.5h-4.5a.75.75 0 000 1.5h4.5v4.5a.75.75 0 001.5 0v-4.5h4.5a.75.75 0 000-1.5h-4.5v-4.5z" />
+                            </svg>
+                            Add product
+                        </button>
+                    </div>
                 </div>
 
                 <div className="panel overflow-hidden">
@@ -336,7 +421,12 @@ export default function Index({
                                                 </div>
                                             </td>
                                             <td className="td whitespace-nowrap text-right tabular-nums">
-                                                {product.price ?? (
+                                                {product.price !== null ? (
+                                                    formatPrice(
+                                                        product.price,
+                                                        priceUnit,
+                                                    )
+                                                ) : (
                                                     <span className="text-gray-300">
                                                         —
                                                     </span>
@@ -439,9 +529,46 @@ export default function Index({
             {productForm.open && (
                 <ProductFormSlideOver
                     key={productForm.product?.id ?? 'new'}
-                    product={productForm.product}
+                    product={activeEditingProduct}
                     categories={categories}
+                    units={units}
+                    onManageCategories={() => setManageCategoriesOpen(true)}
+                    onManageUnits={() => setManageUnitsOpen(true)}
                     onClose={closeProductForm}
+                />
+            )}
+
+            {manageCategoriesOpen && (
+                <ManageCatalogOptionSlideOver
+                    title="Manage categories"
+                    singularLabel="category"
+                    pluralLabel="categories"
+                    helperText="Add, rename, or remove product categories. Deleting a category leaves its products uncategorized."
+                    placeholder="e.g. Beverages"
+                    items={categories}
+                    maxLength={255}
+                    allowDeleteWhenUsed
+                    storeUrl={route('categories.store')}
+                    updateUrl={(id) => route('categories.update', id)}
+                    destroyUrl={(id) => route('categories.destroy', id)}
+                    onClose={() => setManageCategoriesOpen(false)}
+                />
+            )}
+
+            {manageUnitsOpen && (
+                <ManageCatalogOptionSlideOver
+                    title="Manage units"
+                    singularLabel="unit"
+                    pluralLabel="units"
+                    helperText="Add, rename, or remove measurement units. Renaming a unit updates every product that uses it."
+                    placeholder="e.g. pcs, box, kg"
+                    items={units}
+                    maxLength={20}
+                    lowercase
+                    storeUrl={route('units.store')}
+                    updateUrl={(id) => route('units.update', id)}
+                    destroyUrl={(id) => route('units.destroy', id)}
+                    onClose={() => setManageUnitsOpen(false)}
                 />
             )}
 
