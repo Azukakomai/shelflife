@@ -6,16 +6,16 @@ export default function TypeBadge({ type }: { type: StockLogType }) {
     return (
         <span
             className={
-                'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset ' +
+                'inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-1 text-[11px] font-bold ' +
                 (isIn
-                    ? 'bg-emerald-50 text-emerald-700 ring-emerald-600/15'
-                    : 'bg-rose-50 text-rose-700 ring-rose-600/15')
+                    ? 'bg-[#b0eed3]/70 text-[#1aae6f]'
+                    : 'bg-[#fdd1da] text-[#f80031]')
             }
         >
             <span
                 className={
                     'h-1.5 w-1.5 rounded-full ' +
-                    (isIn ? 'bg-emerald-500' : 'bg-rose-500')
+                    (isIn ? 'bg-[#2dce89]' : 'bg-[#f5365c]')
                 }
                 aria-hidden="true"
             />

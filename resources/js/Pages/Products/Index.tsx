@@ -25,7 +25,7 @@ import { useEffect, useState } from 'react';
 const selectClass = 'select-field block w-full';
 
 const rowPillClass =
-    'inline-flex items-center justify-center rounded-full px-2.5 py-1 text-[11px] font-medium transition focus:outline-none focus:ring-2 focus:ring-offset-1';
+    'inline-flex items-center justify-center rounded-lg px-2.5 py-1 text-[11px] font-bold transition focus:outline-none focus:ring-2 focus:ring-offset-1';
 
 export default function Index({
     products,
@@ -176,9 +176,9 @@ export default function Index({
                         <div
                             role="group"
                             aria-label="Price unit"
-                            className="inline-flex items-center rounded-full border border-line bg-white p-0.5 shadow-sm"
+                            className="inline-flex items-center rounded-lg bg-white/95 p-0.5 shadow-argon"
                         >
-                            <span className="pl-2.5 pr-1.5 text-[11px] font-medium text-gray-500">
+                            <span className="pl-2.5 pr-1.5 text-[11px] font-bold text-argon-muted">
                                 Price unit
                             </span>
                             {(['$', 'IDR'] as const).map((unitOption) => {
@@ -194,10 +194,10 @@ export default function Index({
                                         disabled={updatingPriceUnit || active}
                                         aria-pressed={active}
                                         className={
-                                            'rounded-full px-2.5 py-1 text-xs font-semibold transition focus:outline-none focus:ring-2 focus:ring-brand-500 ' +
+                                            'rounded-md px-2.5 py-1 text-xs font-bold transition focus:outline-none focus:ring-2 focus:ring-argon-info ' +
                                             (active
-                                                ? 'bg-ink text-white shadow-sm'
-                                                : 'text-gray-600 hover:bg-canvas hover:text-ink')
+                                                ? 'bg-argon-primary text-white shadow-sm'
+                                                : 'text-argon-text hover:bg-canvas hover:text-ink')
                                         }
                                     >
                                         {unitOption}
@@ -209,7 +209,7 @@ export default function Index({
                         <button
                             type="button"
                             onClick={() => setManageCategoriesOpen(true)}
-                            className="ghost-pill"
+                            className="banner-ghost-pill"
                         >
                             Categories
                         </button>
@@ -217,7 +217,7 @@ export default function Index({
                         <button
                             type="button"
                             onClick={() => setManageUnitsOpen(true)}
-                            className="ghost-pill"
+                            className="banner-ghost-pill"
                         >
                             Units
                         </button>
@@ -225,10 +225,10 @@ export default function Index({
                         <button
                             type="button"
                             onClick={openCreateForm}
-                            className="action-pill"
+                            className="banner-pill"
                         >
                             <svg
-                                className="h-3.5 w-3.5"
+                                className="h-3.5 w-3.5 text-argon-primary"
                                 viewBox="0 0 20 20"
                                 fill="currentColor"
                                 aria-hidden="true"
@@ -446,7 +446,7 @@ export default function Index({
                                                         title="Stock In"
                                                         className={
                                                             rowPillClass +
-                                                            ' bg-emerald-50 text-emerald-700 hover:bg-emerald-100 focus:ring-emerald-500'
+                                                            ' bg-[#b0eed3]/70 text-[#1aae6f] hover:bg-[#b0eed3] focus:ring-argon-success'
                                                         }
                                                     >
                                                         + Stock In
@@ -463,7 +463,7 @@ export default function Index({
                                                         title="Stock Out"
                                                         className={
                                                             rowPillClass +
-                                                            ' bg-rose-50 text-rose-700 hover:bg-rose-100 focus:ring-rose-500'
+                                                            ' bg-[#fdd1da]/75 text-[#f80031] hover:bg-[#fdd1da] focus:ring-argon-error'
                                                         }
                                                     >
                                                         − Stock Out
@@ -498,7 +498,7 @@ export default function Index({
                                                         }
                                                         aria-label={`Delete ${product.name}`}
                                                         title="Delete product"
-                                                        className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-line bg-white text-rose-500 shadow-none transition hover:border-rose-200 hover:bg-rose-50 focus:outline-none focus:ring-2 focus:ring-rose-500 focus:ring-offset-1"
+                                                        className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-line bg-white text-argon-error shadow-none transition hover:border-argon-error/30 hover:bg-[#fdd1da]/40 focus:outline-none focus:ring-2 focus:ring-argon-error focus:ring-offset-1"
                                                     >
                                                         <svg
                                                             className="h-3.5 w-3.5"

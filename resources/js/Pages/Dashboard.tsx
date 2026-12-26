@@ -2,6 +2,7 @@ import ProductThumbnail from '@/Components/ProductThumbnail';
 import StockBadge from '@/Components/StockBadge';
 import TypeBadge from '@/Components/TypeBadge';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import { consumeAuthMorph } from '@/lib/authMorph';
 import { formatDateTime, formatPrice, formatSignedQuantity } from '@/lib/format';
 import { PageProps, Product, StockLog } from '@/types';
 import { Head, Link, router, usePage } from '@inertiajs/react';
@@ -61,12 +62,20 @@ type SpeechRecognitionLike = {
 
 type SpeechRecognitionConstructor = new () => SpeechRecognitionLike;
 
-const CHART_IN = '#6338F6';
-const CHART_OUT = '#F43F5E';
-const HEALTHY_COLOR = '#22C55E';
-const LOW_COLOR = '#F59E0B';
-const OUT_COLOR = '#F43F5E';
-const CATEGORY_SEGMENTS = 18;
+const CHART_IN = '#5e72e4';
+const CHART_OUT = '#f5365c';
+const HEALTHY_COLOR = '#2dce89';
+const LOW_COLOR = '#fb6340';
+const OUT_COLOR = '#f5365c';
+
+const CATEGORY_GRADIENTS = [
+    'from-[#1171ef] to-[#11cdef]',
+    'from-[#5e72e4] to-[#825ee4]',
+    'from-[#2dce89] to-[#2dcecc]',
+    'from-[#fb6340] to-[#fbb140]',
+    'from-[#f5365c] to-[#f56036]',
+    'from-[#212229] to-[#344767]',
+];
 
 const numberFormat = new Intl.NumberFormat('en-US');
 
@@ -74,70 +83,71 @@ function formatNumber(value: number): string {
     return numberFormat.format(value);
 }
 
-function ArrowUpRight({ className = 'h-4 w-4' }: { className?: string }) {
-    return (
-        <svg
-            className={className}
-            viewBox="0 0 20 20"
-            fill="currentColor"
-            aria-hidden="true"
-        >
-            <path
-                fillRule="evenodd"
-                d="M5.22 14.78a.75.75 0 001.06 0l7.22-7.22v5.69a.75.75 0 001.5 0v-7.5a.75.75 0 00-.75-.75h-7.5a.75.75 0 000 1.5h5.69l-7.22 7.22a.75.75 0 000 1.06z"
-                clipRule="evenodd"
-            />
-        </svg>
-    );
+function buildSmoothPath(coords: Array<{ x: number; y: number }>): string {
+    if (coords.length === 0) {
+        return '';
+    }
+    if (coords.length === 1) {
+        return `M ${coords[0].x} ${coords[0].y}`;
+    }
+
+    let path = `M ${coords[0].x} ${coords[0].y}`;
+
+    for (let i = 0; i < coords.length - 1; i++) {
+        const current = coords[i];
+        const next = coords[i + 1];
+        const midX = (current.x + next.x) / 2;
+        path += ` C ${midX} ${current.y}, ${midX} ${next.y}, ${next.x} ${next.y}`;
+    }
+
+    return path;
 }
 
-function SparkleIcon({ className = 'h-3.5 w-3.5' }: { className?: string }) {
-    return (
-        <svg
-            className={className}
-            viewBox="0 0 20 20"
-            fill="currentColor"
-            aria-hidden="true"
-        >
-            <path d="M10 1.5l1.9 5.1a2 2 0 001.2 1.2l5.1 1.9-5.1 1.9a2 2 0 00-1.2 1.2L10 18.5l-1.9-5.7a2 2 0 00-1.2-1.2L1.8 9.7l5.1-1.9a2 2 0 001.2-1.2L10 1.5z" />
-        </svg>
-    );
-}
-
-function MovementChart({ points }: { points: MovementPoint[] }) {
+function GradientMovementChart({ points }: { points: MovementPoint[] }) {
     const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
 
     if (points.length === 0) {
         return (
-            <div className="flex h-48 items-center justify-center text-xs text-gray-500">
+            <div className="flex h-60 items-center justify-center text-xs text-argon-muted">
                 No movement data for this week yet.
             </div>
         );
     }
 
-    const width = 340;
-    const height = 238;
-    const padding = { top: 40, right: 10, bottom: 30, left: 10 };
+    const width = 560;
+    const height = 250;
+    const padding = { top: 32, right: 18, bottom: 28, left: 36 };
     const innerWidth = width - padding.left - padding.right;
     const innerHeight = height - padding.top - padding.bottom;
     const baseline = padding.top + innerHeight;
+
     const maxValue = Math.max(
-        0,
+        4,
         ...points.map((point) => Math.max(point.in, point.out)),
     );
-    const niceMax = Math.max(4, Math.ceil(maxValue / 4) * 4);
-    const slot = innerWidth / points.length;
-    const centerX = (index: number) =>
-        padding.left + slot * index + slot / 2;
-    const valueY = (value: number) =>
+    const niceMax = Math.ceil(maxValue / 4) * 4;
+    const stepX = points.length > 1 ? innerWidth / (points.length - 1) : 0;
+
+    const getX = (index: number) =>
+        points.length > 1
+            ? padding.left + stepX * index
+            : padding.left + innerWidth / 2;
+    const getY = (value: number) =>
         baseline - (value / niceMax) * innerHeight;
+
+    const inCoords = points.map((p, i) => ({ x: getX(i), y: getY(p.in) }));
+    const outCoords = points.map((p, i) => ({ x: getX(i), y: getY(p.out) }));
+
+    const inLinePath = buildSmoothPath(inCoords);
+    const outLinePath = buildSmoothPath(outCoords);
+
+    const inAreaPath = `${inLinePath} L ${inCoords[inCoords.length - 1].x} ${baseline} L ${inCoords[0].x} ${baseline} Z`;
+    const outAreaPath = `${outLinePath} L ${outCoords[outCoords.length - 1].x} ${baseline} L ${outCoords[0].x} ${baseline} Z`;
 
     let peakIndex = points.length - 1;
     let peakTotal = -1;
-
     points.forEach((point, index) => {
         const total = point.in + point.out;
-
         if (total >= peakTotal) {
             peakTotal = total;
             peakIndex = index;
@@ -146,213 +156,176 @@ function MovementChart({ points }: { points: MovementPoint[] }) {
 
     const activeIndex = hoveredIndex ?? peakIndex;
     const activePoint = points[activeIndex];
+    const activeX = getX(activeIndex);
 
-    const calloutLabel = (() => {
-        if (activePoint.in === 0 && activePoint.out === 0) {
-            return 'No movement';
-        }
+    const tooltipText =
+        activePoint.in === 0 && activePoint.out === 0
+            ? `${activePoint.label}: No movement`
+            : `${activePoint.label}: ${formatNumber(activePoint.in)} in · ${formatNumber(activePoint.out)} out`;
 
-        if (activePoint.in > 0 && activePoint.out > 0) {
-            return `${formatNumber(activePoint.in)} in · ${formatNumber(
-                activePoint.out,
-            )} out`;
-        }
-
-        if (activePoint.in > 0) {
-            return `${formatNumber(activePoint.in)} in`;
-        }
-
-        return `${formatNumber(activePoint.out)} out`;
-    })();
-
-    const calloutWidth = Math.min(
-        130,
-        Math.max(54, calloutLabel.length * 5.1 + 22),
-    );
-    const activeCenter = centerX(activeIndex);
-    const calloutX = Math.max(
+    const tooltipWidth = Math.min(200, Math.max(100, tooltipText.length * 5.6 + 24));
+    const tooltipX = Math.max(
         padding.left,
-        Math.min(
-            width - padding.right - calloutWidth,
-            activeCenter - calloutWidth / 2,
-        ),
+        Math.min(width - padding.right - tooltipWidth, activeX - tooltipWidth / 2),
     );
+
+    const yTicks = [0, 0.25, 0.5, 0.75, 1].map((ratio) => ({
+        value: Math.round(niceMax * ratio),
+        y: baseline - innerHeight * ratio,
+    }));
 
     const bindDay = (index: number) => ({
-        onMouseEnter: (_event: MouseEvent<SVGGElement>) =>
-            setHoveredIndex(index),
-        onMouseLeave: (_event: MouseEvent<SVGGElement>) =>
-            setHoveredIndex(null),
-        onFocus: (_event: FocusEvent<SVGGElement>) =>
-            setHoveredIndex(index),
+        onMouseEnter: (_event: MouseEvent<SVGGElement>) => setHoveredIndex(index),
+        onMouseLeave: (_event: MouseEvent<SVGGElement>) => setHoveredIndex(null),
+        onFocus: (_event: FocusEvent<SVGGElement>) => setHoveredIndex(index),
         onBlur: (_event: FocusEvent<SVGGElement>) => setHoveredIndex(null),
     });
 
     return (
         <svg
             viewBox={`0 0 ${width} ${height}`}
-            className="mx-auto h-auto w-full max-w-[400px] overflow-visible"
+            className="h-auto w-full overflow-visible"
             role="group"
             aria-label="Stock in and stock out over the last seven days"
         >
-            <rect
-                x={activeCenter - 15}
-                y={padding.top - 10}
-                width={30}
-                height={innerHeight + 20}
-                rx={15}
-                fill="#F4F1FF"
-            />
+            <defs>
+                <linearGradient id="argonInFill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor={CHART_IN} stopOpacity="0.28" />
+                    <stop offset="100%" stopColor={CHART_IN} stopOpacity="0.0" />
+                </linearGradient>
+                <linearGradient id="argonOutFill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor={CHART_OUT} stopOpacity="0.18" />
+                    <stop offset="100%" stopColor={CHART_OUT} stopOpacity="0.0" />
+                </linearGradient>
+            </defs>
 
-            {points.map((point, index) => {
-                const cx = centerX(index);
-
-                return (
-                    <g key={`track-${point.date}`} aria-hidden="true">
-                        <line
-                            x1={cx}
-                            x2={cx}
-                            y1={baseline}
-                            y2={padding.top}
-                            stroke="#EFEDF7"
-                            strokeWidth={1.5}
-                            strokeDasharray="2 5"
-                            strokeLinecap="round"
-                        />
-                        <circle
-                            cx={cx}
-                            cy={padding.top}
-                            r={2.2}
-                            fill="#E7E4F3"
-                        />
-                    </g>
-                );
-            })}
-
-            {points.map((point, index) => {
-                const cx = centerX(index);
-                const isActive = index === activeIndex;
-                const inX = cx - 4.5;
-                const outX = cx + 4.5;
-                const inY = valueY(point.in);
-                const outY = valueY(point.out);
-
-                return (
-                    <g key={`stem-${point.date}`} aria-hidden="true">
-                        {point.in > 0 && (
-                            <line
-                                x1={inX}
-                                x2={inX}
-                                y1={baseline}
-                                y2={inY}
-                                stroke={CHART_IN}
-                                strokeWidth={isActive ? 2.6 : 2}
-                                strokeLinecap="round"
-                                opacity={isActive ? 1 : 0.78}
-                            />
-                        )}
-                        <circle
-                            cx={inX}
-                            cy={inY}
-                            r={point.in > 0 ? (isActive ? 4.4 : 3.6) : 2.2}
-                            fill={
-                                point.in > 0 && isActive ? CHART_IN : '#FFFFFF'
-                            }
-                            stroke={CHART_IN}
-                            strokeWidth={point.in > 0 ? 2 : 1.4}
-                            opacity={point.in > 0 ? 1 : 0.35}
-                        />
-
-                        {point.out > 0 && (
-                            <line
-                                x1={outX}
-                                x2={outX}
-                                y1={baseline}
-                                y2={outY}
-                                stroke={CHART_OUT}
-                                strokeWidth={isActive ? 2.6 : 2}
-                                strokeLinecap="round"
-                                opacity={isActive ? 1 : 0.82}
-                            />
-                        )}
-                        <circle
-                            cx={outX}
-                            cy={outY}
-                            r={point.out > 0 ? (isActive ? 4.4 : 3.6) : 2.2}
-                            fill={
-                                point.out > 0 && isActive
-                                    ? CHART_OUT
-                                    : '#FFFFFF'
-                            }
-                            stroke={CHART_OUT}
-                            strokeWidth={point.out > 0 ? 2 : 1.4}
-                            opacity={point.out > 0 ? 1 : 0.35}
-                        />
-                    </g>
-                );
-            })}
-
-            {points.map((point, index) => {
-                const isActive = index === activeIndex;
-
-                return (
-                    <text
-                        key={`label-${point.date}`}
-                        x={centerX(index)}
-                        y={height - 6}
-                        textAnchor="middle"
-                        fontSize={9.5}
-                        fontWeight={isActive ? 700 : 500}
-                        fill={isActive ? '#14151A' : '#6B7280'}
-                    >
-                        {point.label}
-                    </text>
-                );
-            })}
-
-            {points.map((point, index) => (
-                <g
-                    key={`day-${point.date}`}
-                    tabIndex={0}
-                    role="button"
-                    aria-label={`${point.label} (${point.date}): ${formatNumber(
-                        point.in,
-                    )} units in, ${formatNumber(point.out)} units out`}
-                    className="cursor-pointer outline-none"
-                    {...bindDay(index)}
-                >
-                    <title>
-                        {point.label}: {formatNumber(point.in)} in,{' '}
-                        {formatNumber(point.out)} out
-                    </title>
-                    <rect
-                        x={centerX(index) - slot / 2}
-                        y={0}
-                        width={slot}
-                        height={baseline + 24}
-                        fill="transparent"
+            {yTicks.map((tick) => (
+                <g key={tick.value}>
+                    <line
+                        x1={padding.left}
+                        x2={width - padding.right}
+                        y1={tick.y}
+                        y2={tick.y}
+                        stroke="#e9ecef"
+                        strokeDasharray="4 4"
+                        strokeWidth={1}
                     />
+                    <text
+                        x={padding.left - 8}
+                        y={tick.y + 3}
+                        textAnchor="end"
+                        fontSize={10}
+                        fill="#8392ab"
+                    >
+                        {formatNumber(tick.value)}
+                    </text>
                 </g>
             ))}
 
+            <line
+                x1={activeX}
+                x2={activeX}
+                y1={padding.top}
+                y2={baseline}
+                stroke="#11cdef"
+                strokeDasharray="3 3"
+                strokeWidth={1.25}
+                opacity={0.7}
+            />
+
+            <path d={inAreaPath} fill="url(#argonInFill)" />
+            <path d={outAreaPath} fill="url(#argonOutFill)" />
+
+            <path
+                d={inLinePath}
+                fill="none"
+                stroke={CHART_IN}
+                strokeWidth={2.75}
+                strokeLinecap="round"
+            />
+            <path
+                d={outLinePath}
+                fill="none"
+                stroke={CHART_OUT}
+                strokeWidth={2.5}
+                strokeLinecap="round"
+            />
+
+            {points.map((point, index) => {
+                const isActive = index === activeIndex;
+                return (
+                    <g key={`dots-${point.date}`} aria-hidden="true">
+                        <circle
+                            cx={inCoords[index].x}
+                            cy={inCoords[index].y}
+                            r={isActive ? 5 : 3}
+                            fill={isActive ? CHART_IN : '#ffffff'}
+                            stroke={CHART_IN}
+                            strokeWidth={2}
+                        />
+                        <circle
+                            cx={outCoords[index].x}
+                            cy={outCoords[index].y}
+                            r={isActive ? 5 : 3}
+                            fill={isActive ? CHART_OUT : '#ffffff'}
+                            stroke={CHART_OUT}
+                            strokeWidth={2}
+                        />
+                        <text
+                            x={getX(index)}
+                            y={height - 6}
+                            textAnchor="middle"
+                            fontSize={10.5}
+                            fontWeight={isActive ? 700 : 500}
+                            fill={isActive ? '#344767' : '#8392ab'}
+                        >
+                            {point.label}
+                        </text>
+                    </g>
+                );
+            })}
+
+            {points.map((point, index) => {
+                const hitWidth =
+                    points.length > 1 ? innerWidth / points.length : innerWidth;
+                return (
+                    <g
+                        key={`hit-${point.date}`}
+                        tabIndex={0}
+                        role="button"
+                        aria-label={`${point.label} (${point.date}): ${formatNumber(point.in)} units in, ${formatNumber(point.out)} units out`}
+                        className="cursor-pointer outline-none"
+                        {...bindDay(index)}
+                    >
+                        <rect
+                            x={getX(index) - hitWidth / 2}
+                            y={padding.top}
+                            width={hitWidth}
+                            height={innerHeight + 24}
+                            fill="transparent"
+                        />
+                    </g>
+                );
+            })}
+
             <g aria-hidden="true">
                 <rect
-                    x={calloutX}
-                    y={4}
-                    width={calloutWidth}
+                    x={tooltipX}
+                    y={2}
+                    width={tooltipWidth}
                     height={22}
-                    rx={11}
-                    fill="#14151A"
+                    rx={8}
+                    fill="#172b4d"
                 />
                 <text
-                    x={calloutX + calloutWidth / 2}
-                    y={19}
+                    x={tooltipX + tooltipWidth / 2}
+                    y={16.5}
                     textAnchor="middle"
-                    fontSize={9.5}
+                    fontSize={10}
                     fontWeight={600}
-                    fill="#FFFFFF"
+                    fill="#ffffff"
                 >
-                    {calloutLabel}
+                    {tooltipText}
                 </text>
             </g>
         </svg>
@@ -370,149 +343,75 @@ function HealthDonut({
     activeIndex: number | null;
     onActiveIndexChange: (index: number | null) => void;
 }) {
-    const radius = 44;
+    const radius = 42;
     let cumulative = 0;
     const visibleCount = segments.filter((segment) => segment.value > 0).length;
-    const gap = visibleCount > 1 ? 1.4 : 0;
-    const calloutPositions = [
-        'left-0 top-2',
-        'right-0 bottom-10',
-        'bottom-0 left-1',
-    ];
+    const gap = visibleCount > 1 ? 1.5 : 0;
 
     return (
-        <div className="relative mx-auto flex h-52 w-full max-w-[264px] items-center justify-center">
-            <div className="relative h-[168px] w-[168px]">
-                <svg
-                    viewBox="0 0 120 120"
-                    className="h-full w-full -rotate-90"
-                    role="img"
-                    aria-label={`Inventory health: ${formatNumber(
-                        total,
-                    )} products in total`}
-                >
-                    <circle
-                        cx="60"
-                        cy="60"
-                        r={radius}
-                        fill="none"
-                        stroke="#F1F0F8"
-                        strokeWidth="18"
-                    />
-                    {total > 0 &&
-                        segments.map((segment, index) => {
-                            if (segment.value <= 0) {
-                                return null;
-                            }
-
-                            const percent = (segment.value / total) * 100;
-                            const offset = cumulative + gap / 2;
-                            const dash = Math.max(percent - gap, 0.8);
-                            cumulative += percent;
-                            const isActive = activeIndex === index;
-                            const isDimmed =
-                                activeIndex !== null && !isActive;
-
-                            return (
-                                <circle
-                                    key={segment.label}
-                                    cx="60"
-                                    cy="60"
-                                    r={radius}
-                                    fill="none"
-                                    stroke={segment.color}
-                                    strokeWidth="18"
-                                    pathLength={100}
-                                    strokeDasharray={`${dash} ${
-                                        100 - dash
-                                    }`}
-                                    strokeDashoffset={-offset}
-                                    opacity={isDimmed ? 0.35 : 1}
-                                    className="cursor-pointer outline-none transition-opacity duration-200"
-                                    onMouseEnter={() =>
-                                        onActiveIndexChange(index)
-                                    }
-                                    onMouseLeave={() =>
-                                        onActiveIndexChange(null)
-                                    }
-                                >
-                                    <title>
-                                        {segment.label}:{' '}
-                                        {formatNumber(segment.value)}{' '}
-                                        products (
-                                        {Math.round(
-                                            (segment.value / total) * 100,
-                                        )}
-                                        %)
-                                    </title>
-                                </circle>
-                            );
-                        })}
-                </svg>
-
-                <div className="absolute inset-0 flex flex-col items-center justify-center leading-tight">
-                    <span className="text-[28px] font-semibold tracking-[-0.03em] tabular-nums text-ink">
-                        {formatNumber(total)}
-                    </span>
-                    <span className="mt-1 text-[11px] font-medium text-gray-500">
-                        Products
-                    </span>
-                </div>
-            </div>
-
-            {segments.map((segment, index) => {
-                const isEmpty = segment.value === 0;
-                const isActive = activeIndex === index;
-                const isDimmed = activeIndex !== null && !isActive;
-                const percent =
-                    total > 0
-                        ? Math.round((segment.value / total) * 100)
-                        : 0;
-
-                return (
-                    <span
-                        key={segment.label}
-                        className={
-                            'pointer-events-none absolute inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[10px] font-semibold tabular-nums shadow-soft backdrop-blur transition duration-200 ' +
-                            (isEmpty
-                                ? 'bg-white/90 text-gray-600 ring-1 ring-line '
-                                : 'bg-ink/90 text-white ') +
-                            (isActive
-                                ? 'z-10 scale-105 shadow-[0_10px_24px_rgba(20,21,26,0.24)] '
-                                : '') +
-                            (isDimmed ? 'opacity-55 ' : '') +
-                            calloutPositions[index]
+        <div className="relative mx-auto flex h-44 w-44 items-center justify-center">
+            <svg
+                viewBox="0 0 120 120"
+                className="h-full w-full -rotate-90"
+                role="img"
+                aria-label={`Inventory health: ${formatNumber(total)} products in total`}
+            >
+                <circle
+                    cx="60"
+                    cy="60"
+                    r={radius}
+                    fill="none"
+                    stroke="rgba(255,255,255,0.12)"
+                    strokeWidth="16"
+                />
+                {total > 0 &&
+                    segments.map((segment, index) => {
+                        if (segment.value <= 0) {
+                            return null;
                         }
-                    >
-                        <span
-                            className={
-                                'h-1.5 w-1.5 rounded-full ' + segment.dotClass
-                            }
-                            aria-hidden="true"
-                        />
-                        {segment.label} {percent}%
-                    </span>
-                );
-            })}
-        </div>
-    );
-}
 
-function InsightOrb() {
-    return (
-        <div
-            className="relative mx-auto flex h-24 w-24 items-center justify-center"
-            aria-hidden="true"
-        >
-            <span className="absolute inset-0 rounded-full bg-brand-500/35 blur-2xl" />
-            <span className="absolute inset-2 rounded-full bg-fuchsia-500/25 blur-xl" />
-            <span className="relative block h-[74px] w-[74px] rounded-full bg-[radial-gradient(circle_at_32%_26%,#FBF8FF_0%,#E8D8FF_10%,#B994FF_26%,#8450FF_44%,#5A25DB_66%,#31108F_84%,#1A074F_100%)] shadow-[0_18px_38px_-12px_rgba(99,56,246,0.72),inset_-12px_-14px_24px_rgba(18,6,64,0.6),inset_8px_8px_18px_rgba(255,255,255,0.38)] ring-1 ring-white/30">
-                <span className="absolute left-4 top-3 h-4 w-2.5 -rotate-[28deg] rounded-full bg-white/55 blur-[2.5px]" />
-                <span className="absolute bottom-3 right-5 h-2 w-2 rounded-full bg-white/35 blur-[1px]" />
-                <span className="absolute right-2 top-3 h-1.5 w-1.5 rounded-full bg-white/70" />
-            </span>
-            <SparkleIcon className="absolute right-1 top-0 h-3.5 w-3.5 text-brand-400" />
-            <SparkleIcon className="absolute bottom-2 left-1 h-2.5 w-2.5 text-brand-300" />
+                        const percent = (segment.value / total) * 100;
+                        const offset = cumulative + gap / 2;
+                        const dash = Math.max(percent - gap, 0.8);
+                        cumulative += percent;
+                        const isActive = activeIndex === index;
+                        const isDimmed = activeIndex !== null && !isActive;
+
+                        return (
+                            <circle
+                                key={segment.label}
+                                cx="60"
+                                cy="60"
+                                r={radius}
+                                fill="none"
+                                stroke={segment.color}
+                                strokeWidth="16"
+                                pathLength={100}
+                                strokeDasharray={`${dash} ${100 - dash}`}
+                                strokeDashoffset={-offset}
+                                opacity={isDimmed ? 0.35 : 1}
+                                className="cursor-pointer outline-none transition-opacity duration-200"
+                                onMouseEnter={() => onActiveIndexChange(index)}
+                                onMouseLeave={() => onActiveIndexChange(null)}
+                            >
+                                <title>
+                                    {segment.label}:{' '}
+                                    {formatNumber(segment.value)} products (
+                                    {Math.round((segment.value / total) * 100)}%)
+                                </title>
+                            </circle>
+                        );
+                    })}
+            </svg>
+
+            <div className="absolute inset-0 flex flex-col items-center justify-center leading-tight">
+                <span className="text-2xl font-bold tabular-nums text-white">
+                    {formatNumber(total)}
+                </span>
+                <span className="mt-0.5 text-[11px] font-medium text-white/70">
+                    Products
+                </span>
+            </div>
         </div>
     );
 }
@@ -533,6 +432,8 @@ export default function Dashboard({
     recentLogs: StockLog[];
 }>) {
     const { auth, timezone, priceUnit } = usePage().props;
+    const [morphOrigin] = useState(() => consumeAuthMorph());
+    const isMorphing = morphOrigin !== null;
 
     const [prompt, setPrompt] = useState('');
     const [listening, setListening] = useState(false);
@@ -571,42 +472,44 @@ export default function Dashboard({
             label: 'Healthy',
             value: health.healthy,
             color: HEALTHY_COLOR,
-            dotClass: 'bg-emerald-500',
+            dotClass: 'bg-argon-success',
         },
         {
             label: 'Low stock',
             value: health.low,
             color: LOW_COLOR,
-            dotClass: 'bg-amber-500',
+            dotClass: 'bg-argon-warning',
         },
         {
             label: 'Out of stock',
             value: health.out,
             color: OUT_COLOR,
-            dotClass: 'bg-rose-500',
+            dotClass: 'bg-argon-error',
         },
     ];
+
+    const healthTotal = health.healthy + health.low + health.out;
 
     const cards = [
         {
             name: 'Total Products',
             value: formatNumber(summary.totalProducts),
-            pill: `${formatNumber(summary.categoryCount)} ${
-                summary.categoryCount === 1 ? 'category' : 'categories'
-            }`,
-            pillClass: 'bg-brand-50 text-brand-700',
-            helper: 'Active items',
-            iconClass: 'bg-brand-50 text-brand-600',
+            highlight: `${formatNumber(summary.categoryCount)}`,
+            highlightClass: 'text-argon-info',
+            helper:
+                summary.categoryCount === 1
+                    ? 'category in catalog'
+                    : 'categories in catalog',
+            gradient: 'from-[#1171ef] to-[#11cdef]',
             href: route('products.index'),
             anchor: false,
-            ariaLabel: 'View products',
             icon: (
                 <svg
-                    className="h-[18px] w-[18px]"
+                    className="h-5 w-5"
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
-                    strokeWidth={1.8}
+                    strokeWidth={2}
                     aria-hidden="true"
                 >
                     <path
@@ -620,20 +523,19 @@ export default function Dashboard({
         {
             name: 'Total Stock Units',
             value: formatNumber(summary.totalStockUnits),
-            pill: `${formatNumber(health.healthy)} healthy`,
-            pillClass: 'bg-sky-50 text-sky-700',
-            helper: 'Across products',
-            iconClass: 'bg-sky-50 text-sky-600',
+            highlight: `${formatNumber(health.healthy)}`,
+            highlightClass: 'text-argon-success',
+            helper: 'healthy items on hand',
+            gradient: 'from-[#f5365c] to-[#f56036]',
             href: route('products.index'),
             anchor: false,
-            ariaLabel: 'View products',
             icon: (
                 <svg
-                    className="h-[18px] w-[18px]"
+                    className="h-5 w-5"
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
-                    strokeWidth={1.8}
+                    strokeWidth={2}
                     aria-hidden="true"
                 >
                     <path
@@ -647,28 +549,26 @@ export default function Dashboard({
         {
             name: 'Low-Stock Alerts',
             value: formatNumber(summary.lowStockCount),
-            pill: summary.lowStockCount > 0 ? 'Needs attention' : 'All clear',
-            pillClass:
+            highlight:
+                summary.lowStockCount > 0 ? 'Needs attention' : 'All clear',
+            highlightClass:
                 summary.lowStockCount > 0
-                    ? 'bg-rose-50 text-rose-700'
-                    : 'bg-emerald-50 text-emerald-700',
-            helper: `${formatNumber(health.low)} low · ${formatNumber(
-                health.out,
-            )} out`,
-            iconClass:
+                    ? 'text-argon-error'
+                    : 'text-argon-success',
+            helper: `${formatNumber(health.low)} low · ${formatNumber(health.out)} out`,
+            gradient:
                 summary.lowStockCount > 0
-                    ? 'bg-rose-50 text-rose-600'
-                    : 'bg-emerald-50 text-emerald-600',
+                    ? 'from-[#fb6340] to-[#fbb140]'
+                    : 'from-[#2dce89] to-[#2dcecc]',
             href: '#low-stock',
             anchor: true,
-            ariaLabel: 'Jump to low-stock items',
             icon: (
                 <svg
-                    className="h-[18px] w-[18px]"
+                    className="h-5 w-5"
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
-                    strokeWidth={1.8}
+                    strokeWidth={2}
                     aria-hidden="true"
                 >
                     <path
@@ -682,20 +582,19 @@ export default function Dashboard({
         {
             name: 'Stock Value',
             value: formatPrice(summary.totalStockValue, priceUnit),
-            pill: 'Catalog value',
-            pillClass: 'bg-emerald-50 text-emerald-700',
-            helper: 'Units × unit price',
-            iconClass: 'bg-emerald-50 text-emerald-600',
+            highlight: priceUnit,
+            highlightClass: 'text-argon-primary',
+            helper: 'units × unit price',
+            gradient: 'from-[#5e72e4] to-[#825ee4]',
             href: route('products.index'),
             anchor: false,
-            ariaLabel: 'View products',
             icon: (
                 <svg
-                    className="h-[18px] w-[18px]"
+                    className="h-5 w-5"
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
-                    strokeWidth={1.8}
+                    strokeWidth={2}
                     aria-hidden="true"
                 >
                     <path
@@ -707,13 +606,6 @@ export default function Dashboard({
             ),
         },
     ];
-
-    const healthTotal = health.healthy + health.low + health.out;
-    const maxCategoryStock = Math.max(
-        1,
-        ...categoryStock.map((category) => category.stock),
-    );
-    const topCategories = categoryStock.slice(0, 5);
 
     const submitPrompt = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -781,9 +673,7 @@ export default function Dashboard({
             recognition.lang = 'en-US';
             recognition.interimResults = false;
             recognition.onresult = (event: SpeechResultEvent) => {
-                const transcript =
-                    event.results[0]?.[0]?.transcript ?? '';
-
+                const transcript = event.results[0]?.[0]?.transcript ?? '';
                 if (transcript !== '') {
                     setPrompt(transcript);
                 }
@@ -798,315 +688,352 @@ export default function Dashboard({
         }
     };
 
+    const morphCardStyle = (delayMs: number) =>
+        isMorphing ? { animationDelay: `${delayMs}ms` } : undefined;
+
     return (
         <AuthenticatedLayout>
             <Head title="Dashboard" />
 
-            <div className="space-y-4">
-                <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+            <div className="space-y-6">
+                {/* Banner Heading */}
+                <div
+                    className={
+                        'flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between ' +
+                        (isMorphing ? 'morph-card' : '')
+                    }
+                    style={morphCardStyle(40)}
+                >
                     <div>
-                        <h1 className="page-title">Dashboard</h1>
+                        <h1 className="page-title">
+                            {greeting}, {firstName}
+                        </h1>
                         <p className="page-subtitle">
-                            {greeting}, {firstName}. Here&apos;s your inventory
-                            on {formattedDate}.
+                            Here&apos;s your inventory overview for{' '}
+                            {formattedDate}.
                         </p>
                     </div>
-                    <div className="flex flex-wrap items-center gap-2 self-start xl:self-auto">
+                    <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
                         <Link
                             href={route('stock-logs.index')}
-                            className="ghost-pill"
+                            className="banner-ghost-pill"
                         >
                             Stock history
                         </Link>
                         <Link
                             href={route('products.index')}
-                            className="action-pill"
+                            className="banner-pill"
                         >
                             Manage products
-                            <ArrowUpRight className="h-3.5 w-3.5" />
                         </Link>
                     </div>
                 </div>
 
-                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                    {cards.map((card) => {
-                        const triggerClass =
-                            'inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-gray-400 transition hover:bg-brand-50 hover:text-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-1';
-
-                        return (
+                {/* Argon DetailedStatisticsCard Row */}
+                <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+                    {cards.map((card, index) => {
+                        const cardBody = (
                             <div
-                                key={card.name}
-                                className="panel p-5 transition-shadow duration-200 hover:shadow-soft"
+                                className={
+                                    'panel p-5 transition duration-200 hover:-translate-y-0.5 hover:shadow-dropdown ' +
+                                    (isMorphing ? 'morph-card' : '')
+                                }
+                                style={morphCardStyle(90 + index * 60)}
                             >
-                                <div className="flex items-center gap-2.5">
+                                <div className="flex items-start justify-between gap-3">
+                                    <div className="min-w-0">
+                                        <p className="text-[11px] font-bold uppercase tracking-wider text-argon-text">
+                                            {card.name}
+                                        </p>
+                                        <p className="mt-1.5 truncate text-[22px] font-bold leading-snug tabular-nums text-ink">
+                                            {card.value}
+                                        </p>
+                                    </div>
                                     <span
-                                        className={
-                                            'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ' +
-                                            card.iconClass
-                                        }
+                                        className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br ${card.gradient} text-white shadow-argon`}
                                     >
                                         {card.icon}
                                     </span>
-                                    <p className="text-[13px] font-semibold text-ink">
-                                        {card.name}
-                                    </p>
-                                    {card.anchor ? (
-                                        <a
-                                            href={card.href}
-                                            className={
-                                                'ms-auto ' + triggerClass
-                                            }
-                                            aria-label={card.ariaLabel}
-                                            title={card.ariaLabel}
-                                        >
-                                            <ArrowUpRight className="h-3.5 w-3.5" />
-                                        </a>
-                                    ) : (
-                                        <Link
-                                            href={card.href}
-                                            className={
-                                                'ms-auto ' + triggerClass
-                                            }
-                                            aria-label={card.ariaLabel}
-                                            title={card.ariaLabel}
-                                        >
-                                            <ArrowUpRight className="h-3.5 w-3.5" />
-                                        </Link>
-                                    )}
                                 </div>
-                                <p className="mt-4 truncate text-[28px] font-semibold leading-none tracking-[-0.03em] tabular-nums text-ink">
-                                    {card.value}
-                                </p>
-                                <div className="mt-3.5 flex flex-wrap items-center gap-2">
+                                <p className="mt-3 flex flex-wrap items-center gap-1.5 text-xs">
                                     <span
-                                        className={
-                                            'inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold leading-4 ' +
-                                            card.pillClass
-                                        }
+                                        className={`font-bold ${card.highlightClass}`}
                                     >
-                                        {card.pill}
+                                        {card.highlight}
                                     </span>
-                                    <p className="text-[11px] text-gray-500">
+                                    <span className="text-argon-text">
                                         {card.helper}
-                                    </p>
-                                </div>
+                                    </span>
+                                </p>
                             </div>
+                        );
+
+                        return card.anchor ? (
+                            <a
+                                key={card.name}
+                                href={card.href}
+                                className="block rounded-2xl focus:outline-none focus:ring-2 focus:ring-argon-info"
+                            >
+                                {cardBody}
+                            </a>
+                        ) : (
+                            <Link
+                                key={card.name}
+                                href={card.href}
+                                className="block rounded-2xl focus:outline-none focus:ring-2 focus:ring-argon-info"
+                            >
+                                {cardBody}
+                            </Link>
                         );
                     })}
                 </div>
 
-                <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-                    <section className="panel flex flex-col p-5">
-                        <div className="flex items-start justify-between gap-3">
+                {/* Argon 7/5 Charts & Health Row */}
+                <div className="grid gap-6 lg:grid-cols-12">
+                    <section
+                        className={
+                            'panel flex flex-col p-5 lg:col-span-7 ' +
+                            (isMorphing ? 'morph-card' : '')
+                        }
+                        style={morphCardStyle(320)}
+                    >
+                        <div className="flex flex-wrap items-start justify-between gap-3">
                             <div>
-                                <h2 className="card-title">Stock Movement</h2>
-                                <p className="card-subtitle">
-                                    In {formatNumber(weekIn)} · Out{' '}
-                                    {formatNumber(weekOut)} units
+                                <h2 className="card-title">
+                                    Stock Movement Overview
+                                </h2>
+                                <p className="mt-1 flex items-center gap-1.5 text-xs text-argon-text">
+                                    <span className="font-bold text-argon-success">
+                                        ↑ {formatNumber(weekIn)} in
+                                    </span>
+                                    <span>·</span>
+                                    <span className="font-bold text-argon-error">
+                                        ↓ {formatNumber(weekOut)} out
+                                    </span>
+                                    <span>over the last 7 days</span>
                                 </p>
                             </div>
                             <Link
                                 href={route('stock-logs.index')}
-                                className="icon-button"
-                                aria-label="View stock history"
-                                title="View stock history"
+                                className="ghost-pill !px-3 !py-1.5"
                             >
-                                <ArrowUpRight className="h-3.5 w-3.5" />
+                                View history
                             </Link>
                         </div>
-                        <div className="mt-3 flex items-center gap-4 text-[11px] font-medium text-gray-600">
+
+                        <div className="mt-3 flex items-center gap-4 text-[11px] font-bold uppercase tracking-wide text-argon-muted">
                             <span className="inline-flex items-center gap-1.5">
                                 <span
-                                    className="h-2 w-2 rounded-full bg-brand-600"
+                                    className="h-2.5 w-2.5 rounded-full bg-argon-primary"
                                     aria-hidden="true"
                                 />
-                                Stock in
+                                Stock In
                             </span>
                             <span className="inline-flex items-center gap-1.5">
                                 <span
-                                    className="h-2 w-2 rounded-full bg-rose-500"
+                                    className="h-2.5 w-2.5 rounded-full bg-argon-error"
                                     aria-hidden="true"
                                 />
-                                Stock out
+                                Stock Out
                             </span>
                         </div>
-                        <div className="mt-2 flex flex-1 items-center justify-center">
-                            <MovementChart points={movementTrend} />
+
+                        <div className="mt-4 flex flex-1 items-center">
+                            <GradientMovementChart points={movementTrend} />
                         </div>
                     </section>
 
-                    <section className="panel flex flex-col p-5">
-                        <div>
-                            <h2 className="card-title">Inventory Health</h2>
-                            <p className="card-subtitle">
-                                Stock status by product
-                            </p>
+                    <section
+                        className={
+                            'relative flex flex-col overflow-hidden rounded-2xl bg-gradient-to-br from-[#172b4d] via-[#1a2f56] to-[#111c44] p-5 text-white shadow-soft lg:col-span-5 ' +
+                            (isMorphing ? 'morph-card' : '')
+                        }
+                        style={morphCardStyle(370)}
+                    >
+                        <span
+                            className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-argon-info/20 blur-2xl"
+                            aria-hidden="true"
+                        />
+                        <div className="relative flex items-start justify-between gap-3">
+                            <div>
+                                <h2 className="text-[15px] font-bold text-white">
+                                    Inventory Health
+                                </h2>
+                                <p className="mt-0.5 text-xs text-white/70">
+                                    {summary.lowStockCount > 0
+                                        ? `${formatNumber(summary.lowStockCount)} ${
+                                              summary.lowStockCount === 1
+                                                  ? 'product needs'
+                                                  : 'products need'
+                                          } restocking.`
+                                        : 'Every product is above minimum stock.'}
+                                </p>
+                            </div>
+                            <span className="rounded-md bg-white/10 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-argon-info">
+                                Live
+                            </span>
                         </div>
-                        <div className="mt-3 flex flex-1 items-center justify-center">
+
+                        <div className="relative my-3 flex flex-col items-center gap-4 sm:flex-row">
                             <HealthDonut
                                 segments={healthSegments}
                                 total={healthTotal}
                                 activeIndex={activeHealthIndex}
                                 onActiveIndexChange={setActiveHealthIndex}
                             />
-                        </div>
-                        <ul className="-mx-1.5 mt-1 space-y-0.5">
-                            {healthSegments.map((segment, index) => {
-                                const percent =
-                                    healthTotal > 0
-                                        ? Math.round(
-                                              (segment.value /
-                                                  healthTotal) *
-                                                  100,
-                                          )
-                                        : 0;
-                                const isActive = activeHealthIndex === index;
 
-                                return (
-                                    <li
-                                        key={segment.label}
-                                        tabIndex={0}
-                                        onMouseEnter={() =>
-                                            setActiveHealthIndex(index)
-                                        }
-                                        onMouseLeave={() =>
-                                            setActiveHealthIndex(null)
-                                        }
-                                        onFocus={() =>
-                                            setActiveHealthIndex(index)
-                                        }
-                                        onBlur={() =>
-                                            setActiveHealthIndex(null)
-                                        }
-                                        aria-label={`${segment.label}: ${formatNumber(
-                                            segment.value,
-                                        )} products, ${percent}%`}
-                                        className={
-                                            'flex items-center justify-between gap-3 rounded-full px-1.5 py-1.5 text-[13px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-brand-500/50 ' +
-                                            (isActive
-                                                ? 'bg-canvas'
-                                                : 'hover:bg-canvas/70')
-                                        }
-                                    >
-                                        <span className="flex items-center gap-2 text-gray-600">
-                                            <span
-                                                className={
-                                                    'h-2 w-2 rounded-full ' +
-                                                    segment.dotClass
-                                                }
-                                                aria-hidden="true"
-                                            />
-                                            {segment.label}
-                                        </span>
-                                        <span className="flex items-center gap-2">
-                                            <span className="font-semibold tabular-nums text-ink">
-                                                {formatNumber(segment.value)}
-                                            </span>
-                                            <span className="w-9 text-right text-[11px] font-medium tabular-nums text-gray-500">
-                                                {percent}%
-                                            </span>
-                                        </span>
-                                    </li>
-                                );
-                            })}
-                        </ul>
-                    </section>
-
-                    <section className="panel flex flex-col p-5 md:col-span-2 xl:col-span-1">
-                        <div>
-                            <h2 className="card-title">Stock by Category</h2>
-                            <p className="card-subtitle">
-                                Units on hand by category
-                            </p>
-                        </div>
-
-                        {topCategories.length === 0 ? (
-                            <p className="mt-4 text-xs text-gray-500">
-                                Add products with stock to see a category
-                                breakdown.
-                            </p>
-                        ) : (
-                            <ul className="mt-5 space-y-5">
-                                {topCategories.map((category) => {
-                                    const filledSegments =
-                                        category.stock > 0
-                                            ? Math.max(
-                                                  1,
-                                                  Math.min(
-                                                      CATEGORY_SEGMENTS,
-                                                      Math.round(
-                                                          (category.stock /
-                                                              maxCategoryStock) *
-                                                              CATEGORY_SEGMENTS,
-                                                      ),
-                                                  ),
+                            <ul className="w-full flex-1 space-y-2">
+                                {healthSegments.map((segment, index) => {
+                                    const percent =
+                                        healthTotal > 0
+                                            ? Math.round(
+                                                  (segment.value / healthTotal) *
+                                                      100,
                                               )
                                             : 0;
+                                    const isActive =
+                                        activeHealthIndex === index;
 
                                     return (
                                         <li
-                                            key={category.name}
+                                            key={segment.label}
                                             tabIndex={0}
-                                            title={`${category.name}: ${formatNumber(
-                                                category.stock,
-                                            )} units on hand`}
-                                            aria-label={`${category.name}: ${formatNumber(
-                                                category.stock,
-                                            )} units on hand`}
-                                            className="group rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2"
+                                            onMouseEnter={() =>
+                                                setActiveHealthIndex(index)
+                                            }
+                                            onMouseLeave={() =>
+                                                setActiveHealthIndex(null)
+                                            }
+                                            onFocus={() =>
+                                                setActiveHealthIndex(index)
+                                            }
+                                            onBlur={() =>
+                                                setActiveHealthIndex(null)
+                                            }
+                                            className={
+                                                'flex items-center justify-between rounded-xl px-3 py-2 text-xs outline-none transition ' +
+                                                (isActive
+                                                    ? 'bg-white/15'
+                                                    : 'bg-white/5 hover:bg-white/10')
+                                            }
                                         >
-                                            <div className="flex items-center justify-between gap-3 text-[13px]">
-                                                <span className="truncate font-medium text-gray-700 group-hover:text-ink">
-                                                    {category.name}
+                                            <span className="flex items-center gap-2 text-white/90">
+                                                <span
+                                                    className={`h-2 w-2 rounded-full ${segment.dotClass}`}
+                                                    aria-hidden="true"
+                                                />
+                                                {segment.label}
+                                            </span>
+                                            <span className="font-bold tabular-nums text-white">
+                                                {formatNumber(segment.value)}{' '}
+                                                <span className="font-normal text-white/60">
+                                                    ({percent}%)
                                                 </span>
-                                                <span className="shrink-0 tabular-nums text-gray-600">
-                                                    <span className="font-semibold text-ink">
-                                                        {formatNumber(
-                                                            category.stock,
-                                                        )}
-                                                    </span>{' '}
-                                                    <span className="text-[11px] text-gray-500">
-                                                        units
-                                                    </span>
-                                                </span>
-                                            </div>
-                                            <div
-                                                className="mt-2 flex h-3 w-full items-center gap-[3px]"
-                                                aria-hidden="true"
-                                            >
-                                                {Array.from({
-                                                    length: CATEGORY_SEGMENTS,
-                                                }).map((_, index) => (
-                                                    <span
-                                                        key={index}
-                                                        className={
-                                                            'h-full flex-1 rounded-full transition-colors ' +
-                                                            (index <
-                                                            filledSegments
-                                                                ? 'bg-brand-500 group-hover:bg-brand-600'
-                                                                : 'bg-[#ECECF4]')
-                                                        }
-                                                    />
-                                                ))}
-                                            </div>
+                                            </span>
                                         </li>
                                     );
                                 })}
                             </ul>
-                        )}
+                        </div>
+
+                        <div className="relative mt-auto space-y-3 pt-2">
+                            <div className="flex flex-wrap gap-1.5">
+                                <a
+                                    href="#low-stock"
+                                    className="rounded-lg bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-white transition hover:bg-white/20"
+                                >
+                                    Low-stock items
+                                </a>
+                                <Link
+                                    href={route('products.index')}
+                                    className="rounded-lg bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-white transition hover:bg-white/20"
+                                >
+                                    Browse catalog
+                                </Link>
+                                <a
+                                    href={route('stock-logs.export')}
+                                    className="rounded-lg bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-white transition hover:bg-white/20"
+                                >
+                                    Export CSV
+                                </a>
+                            </div>
+
+                            <form
+                                onSubmit={submitPrompt}
+                                className="flex items-center gap-1.5 rounded-xl bg-white/10 p-1.5 ring-1 ring-white/15 focus-within:bg-white/15 focus-within:ring-argon-info"
+                            >
+                                <label
+                                    htmlFor="insight-prompt"
+                                    className="sr-only"
+                                >
+                                    Quick inventory jump
+                                </label>
+                                <input
+                                    id="insight-prompt"
+                                    ref={promptInputRef}
+                                    type="text"
+                                    value={prompt}
+                                    onChange={(event) =>
+                                        setPrompt(event.target.value)
+                                    }
+                                    placeholder="Jump to SKU, export, or restock..."
+                                    className="min-w-0 flex-1 border-0 bg-transparent px-2 py-1 text-xs text-white placeholder:text-white/60 focus:ring-0"
+                                />
+                                <button
+                                    type="button"
+                                    onClick={startVoice}
+                                    aria-label={
+                                        listening
+                                            ? 'Listening for voice input'
+                                            : 'Dictate a query'
+                                    }
+                                    className={
+                                        'flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition ' +
+                                        (listening
+                                            ? 'bg-argon-error text-white'
+                                            : 'text-white/75 hover:bg-white/10 hover:text-white')
+                                    }
+                                >
+                                    <svg
+                                        className="h-3.5 w-3.5"
+                                        viewBox="0 0 20 20"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        strokeWidth={1.8}
+                                        aria-hidden="true"
+                                    >
+                                        <path d="M10 12.5a3 3 0 003-3v-4a3 3 0 10-6 0v4a3 3 0 003 3zM5.5 9.5v.25a4.5 4.5 0 009 0V9.5M10 14.5v2.5m-2.5 0h5" />
+                                    </svg>
+                                </button>
+                                <button
+                                    type="submit"
+                                    disabled={prompt.trim() === ''}
+                                    aria-label="Go"
+                                    className="flex h-7 shrink-0 items-center justify-center rounded-lg bg-argon-info px-2.5 text-[11px] font-bold text-argon-navy transition hover:bg-[#3ad8f5] disabled:cursor-not-allowed disabled:opacity-40"
+                                >
+                                    Go
+                                </button>
+                            </form>
+                        </div>
                     </section>
                 </div>
 
-                <div className="grid items-stretch gap-4 xl:grid-cols-3">
+                {/* Argon 8/4 Tables & CategoriesList Row */}
+                <div className="grid gap-6 lg:grid-cols-12">
                     <section
                         id="low-stock"
-                        className="panel scroll-mt-24 overflow-hidden xl:col-span-2"
+                        className={
+                            'panel scroll-mt-24 overflow-hidden lg:col-span-8 ' +
+                            (isMorphing ? 'morph-card' : '')
+                        }
+                        style={morphCardStyle(420)}
                     >
-                        <div className="flex items-start justify-between gap-3 p-5">
+                        <div className="flex items-center justify-between gap-3 px-5 py-4">
                             <div>
                                 <h2 className="card-title">Low-Stock Items</h2>
                                 <p className="card-subtitle">
                                     Products at or below their minimum stock
+                                    level
                                 </p>
                             </div>
                             <Link
@@ -1118,8 +1045,8 @@ export default function Dashboard({
                         </div>
 
                         {lowStockProducts.length === 0 ? (
-                            <div className="flex flex-col items-center px-5 pb-8 text-center">
-                                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+                            <div className="flex flex-col items-center border-t border-line px-5 py-10 text-center">
+                                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#b0eed3]/70 text-[#1aae6f]">
                                     <svg
                                         className="h-5 w-5"
                                         viewBox="0 0 20 20"
@@ -1133,16 +1060,16 @@ export default function Dashboard({
                                         />
                                     </svg>
                                 </span>
-                                <p className="mt-3 text-[13px] text-gray-500">
+                                <p className="mt-3 text-xs font-semibold text-argon-text">
                                     All products are above their minimum stock
                                     level.
                                 </p>
                             </div>
                         ) : (
                             <div className="overflow-x-auto">
-                                <table className="w-full min-w-[560px] text-sm">
+                                <table className="w-full min-w-[540px] text-sm">
                                     <thead>
-                                        <tr className="border-y border-line/80 bg-canvas/50">
+                                        <tr className="border-y border-line bg-canvas/80">
                                             <th scope="col" className="th">
                                                 Product
                                             </th>
@@ -1150,7 +1077,7 @@ export default function Dashboard({
                                                 Stock
                                             </th>
                                             <th scope="col" className="th">
-                                                Min. stock
+                                                Min. Stock
                                             </th>
                                             <th
                                                 scope="col"
@@ -1160,11 +1087,11 @@ export default function Dashboard({
                                             </th>
                                         </tr>
                                     </thead>
-                                    <tbody className="divide-y divide-line/70">
+                                    <tbody className="divide-y divide-line">
                                         {lowStockProducts.map((product) => (
                                             <tr
                                                 key={product.id}
-                                                className="group transition-colors hover:bg-brand-50/40 focus-within:bg-brand-50/40"
+                                                className="transition-colors hover:bg-canvas/70"
                                             >
                                                 <td className="td">
                                                     <div className="flex items-center gap-3">
@@ -1176,10 +1103,10 @@ export default function Dashboard({
                                                             className="h-9 w-9 rounded-lg"
                                                         />
                                                         <div className="min-w-0">
-                                                            <div className="text-[13px] font-semibold text-ink">
+                                                            <div className="text-[13px] font-bold text-ink">
                                                                 {product.name}
                                                             </div>
-                                                            <div className="mt-0.5 text-[11px] text-gray-500">
+                                                            <div className="mt-0.5 text-[11px] text-argon-muted">
                                                                 {product.sku}
                                                                 {product.category
                                                                     ? ` · ${product.category.name}`
@@ -1193,11 +1120,13 @@ export default function Dashboard({
                                                         product={product}
                                                     />
                                                 </td>
-                                                <td className="td whitespace-nowrap tabular-nums text-gray-600">
+                                                <td className="td whitespace-nowrap font-semibold tabular-nums text-ink">
                                                     {formatNumber(
                                                         product.min_stock,
                                                     )}{' '}
-                                                    {product.unit}
+                                                    <span className="font-normal text-argon-muted">
+                                                        {product.unit}
+                                                    </span>
                                                 </td>
                                                 <td className="td whitespace-nowrap text-right">
                                                     <Link
@@ -1207,7 +1136,7 @@ export default function Dashboard({
                                                                 search: product.sku,
                                                             },
                                                         )}
-                                                        className="inline-flex items-center rounded-full border border-brand-200/80 bg-brand-50 px-3 py-1 text-[11px] font-semibold text-brand-700 transition hover:border-brand-300 hover:bg-brand-100 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-1"
+                                                        className="inline-flex items-center rounded-lg bg-argon-primary/10 px-3 py-1.5 text-[11px] font-bold text-argon-primary transition hover:bg-argon-primary hover:text-white focus:outline-none focus:ring-2 focus:ring-argon-primary"
                                                         aria-label={`Restock ${product.name}`}
                                                     >
                                                         Restock
@@ -1221,180 +1150,112 @@ export default function Dashboard({
                         )}
                     </section>
 
-                    <section className="panel flex flex-col p-5">
-                        <div className="flex items-center justify-between gap-3">
-                            <div className="flex items-center gap-2">
-                                <span
-                                    className="flex h-7 w-7 items-center justify-center rounded-lg bg-brand-50 text-brand-600"
-                                    aria-hidden="true"
-                                >
-                                    <SparkleIcon className="h-3.5 w-3.5" />
-                                </span>
-                                <h2 className="card-title">
-                                    Inventory Insight
-                                </h2>
+                    {/* Argon CategoriesList */}
+                    <section
+                        className={
+                            'panel flex flex-col p-5 lg:col-span-4 ' +
+                            (isMorphing ? 'morph-card' : '')
+                        }
+                        style={morphCardStyle(470)}
+                    >
+                        <div className="mb-4 flex items-center justify-between gap-2">
+                            <div>
+                                <h2 className="card-title">Categories</h2>
+                                <p className="card-subtitle">
+                                    Units on hand by category
+                                </p>
                             </div>
-                            <span
-                                className="flex h-7 w-7 items-center justify-center rounded-full text-gray-400"
-                                aria-hidden="true"
+                            <Link
+                                href={route('products.index')}
+                                className="text-xs font-bold text-argon-primary hover:underline"
                             >
-                                <svg
-                                    className="h-4 w-4"
-                                    viewBox="0 0 20 20"
-                                    fill="currentColor"
-                                >
-                                    <path d="M10 5.5a1.25 1.25 0 110 2.5 1.25 1.25 0 010-2.5zm0 3.25a1.25 1.25 0 110 2.5 1.25 1.25 0 010-2.5zm0 3.25a1.25 1.25 0 110 2.5 1.25 1.25 0 010-2.5z" />
-                                </svg>
-                            </span>
+                                See all
+                            </Link>
                         </div>
 
-                        <div className="flex flex-1 flex-col items-center justify-center py-4 text-center">
-                            <InsightOrb />
-                            <p className="mt-2 text-sm font-semibold text-ink">
-                                {greeting}, {firstName}
+                        {categoryStock.length === 0 ? (
+                            <p className="my-auto py-8 text-center text-xs text-argon-muted">
+                                Add products with stock to see categories.
                             </p>
-                            <p className="mt-1 max-w-[17rem] text-xs leading-5 text-gray-500">
-                                {summary.lowStockCount > 0
-                                    ? `${formatNumber(
-                                          summary.lowStockCount,
-                                      )} ${
-                                          summary.lowStockCount === 1
-                                              ? 'product needs'
-                                              : 'products need'
-                                      } restocking. Review low-stock items before they run out.`
-                                    : `All ${formatNumber(
-                                          summary.totalProducts,
-                                      )} products are above minimum stock. ${formatNumber(
-                                          summary.totalStockUnits,
-                                      )} units are on hand.`}
-                            </p>
-                            <div className="mx-auto mt-3 flex max-w-[15rem] flex-wrap justify-center gap-1.5">
-                                <a
-                                    href="#low-stock"
-                                    className="whitespace-nowrap rounded-full border border-line bg-white px-2.5 py-1 text-[11px] font-medium text-gray-600 shadow-sm transition hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-1"
-                                >
-                                    Low-stock items
-                                </a>
-                                <Link
-                                    href={route('stock-logs.index')}
-                                    className="whitespace-nowrap rounded-full border border-line bg-white px-2.5 py-1 text-[11px] font-medium text-gray-600 shadow-sm transition hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-1"
-                                >
-                                    Stock history
-                                </Link>
-                                <Link
-                                    href={route('products.index')}
-                                    className="whitespace-nowrap rounded-full border border-line bg-white px-2.5 py-1 text-[11px] font-medium text-gray-600 shadow-sm transition hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-1"
-                                >
-                                    Browse products
-                                </Link>
-                                <a
-                                    href={route('stock-logs.export')}
-                                    className="whitespace-nowrap rounded-full border border-line bg-white px-2.5 py-1 text-[11px] font-medium text-gray-600 shadow-sm transition hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-1"
-                                >
-                                    Export CSV
-                                </a>
-                            </div>
-                        </div>
+                        ) : (
+                            <ul className="space-y-3">
+                                {categoryStock.map((category, index) => {
+                                    const gradient =
+                                        CATEGORY_GRADIENTS[
+                                            index % CATEGORY_GRADIENTS.length
+                                        ];
 
-                        <form
-                            onSubmit={submitPrompt}
-                            className="mt-3 flex items-center gap-1 rounded-full border border-line bg-canvas/70 py-1.5 pl-1.5 pr-1.5 shadow-sm transition focus-within:border-brand-300 focus-within:bg-white focus-within:ring-2 focus-within:ring-brand-500/15"
-                        >
-                            <a
-                                href={route('stock-logs.export')}
-                                title="Export stock history CSV"
-                                aria-label="Export stock history CSV"
-                                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-gray-400 transition hover:bg-white hover:text-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-500"
-                            >
-                                <svg
-                                    className="h-4 w-4"
-                                    viewBox="0 0 20 20"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    strokeWidth={1.7}
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    aria-hidden="true"
-                                >
-                                    <path d="M13.5 6.5l-5.1 5.1a2 2 0 01-2.8-2.8l5.4-5.4a3.2 3.2 0 014.5 4.5l-5.4 5.4a4.4 4.4 0 01-6.2-6.2l4.9-4.9" />
-                                </svg>
-                            </a>
-                            <label
-                                htmlFor="insight-prompt"
-                                className="sr-only"
-                            >
-                                Ask about your inventory
-                            </label>
-                            <input
-                                id="insight-prompt"
-                                ref={promptInputRef}
-                                type="text"
-                                value={prompt}
-                                onChange={(event) =>
-                                    setPrompt(event.target.value)
-                                }
-                                placeholder="Ask about inventory..."
-                                className="min-w-0 flex-1 border-0 bg-transparent p-0 text-[13px] text-ink placeholder:text-gray-500 focus:ring-0"
-                            />
-                            <button
-                                type="button"
-                                onClick={startVoice}
-                                title={
-                                    listening
-                                        ? 'Listening...'
-                                        : 'Dictate a question'
-                                }
-                                aria-label={
-                                    listening
-                                        ? 'Listening for voice input'
-                                        : 'Dictate a question'
-                                }
-                                className={
-                                    'flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition focus:outline-none focus:ring-2 focus:ring-brand-500 ' +
-                                    (listening
-                                        ? 'bg-rose-50 text-rose-600'
-                                        : 'text-gray-400 hover:bg-white hover:text-brand-600')
-                                }
-                            >
-                                <svg
-                                    className="h-4 w-4"
-                                    viewBox="0 0 20 20"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    strokeWidth={1.7}
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    aria-hidden="true"
-                                >
-                                    <path d="M10 12.5a3 3 0 003-3v-4a3 3 0 10-6 0v4a3 3 0 003 3zM5.5 9.5v.25a4.5 4.5 0 009 0V9.5M10 14.5v2.5m-2.5 0h5" />
-                                </svg>
-                            </button>
-                            <button
-                                type="submit"
-                                disabled={prompt.trim() === ''}
-                                title="Send"
-                                aria-label="Send question"
-                                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-600 text-white shadow-sm transition hover:bg-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-40"
-                            >
-                                <svg
-                                    className="h-3.5 w-3.5"
-                                    viewBox="0 0 20 20"
-                                    fill="currentColor"
-                                    aria-hidden="true"
-                                >
-                                    <path
-                                        fillRule="evenodd"
-                                        d="M10 17a.75.75 0 01-.75-.75V5.56L5.53 9.28a.75.75 0 01-1.06-1.06l5-5a.75.75 0 011.06 0l5 5a.75.75 0 11-1.06 1.06l-3.72-3.72v10.69A.75.75 0 0110 17z"
-                                        clipRule="evenodd"
-                                    />
-                                </svg>
-                            </button>
-                        </form>
+                                    return (
+                                        <li
+                                            key={category.name}
+                                            className="group flex items-center justify-between gap-3 rounded-xl py-1 transition"
+                                        >
+                                            <div className="flex min-w-0 items-center gap-3">
+                                                <span
+                                                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br ${gradient} text-white shadow-sm`}
+                                                    aria-hidden="true"
+                                                >
+                                                    <svg
+                                                        className="h-4 w-4"
+                                                        viewBox="0 0 20 20"
+                                                        fill="currentColor"
+                                                    >
+                                                        <path
+                                                            fillRule="evenodd"
+                                                            d="M2 4.75A.75.75 0 012.75 4h14.5a.75.75 0 010 1.5H2.75A.75.75 0 012 4.75zm0 10.5a.75.75 0 01.75-.75h7.5a.75.75 0 010 1.5h-7.5a.75.75 0 01-.75-.75zM2 10a.75.75 0 01.75-.75h14.5a.75.75 0 010 1.5H2.75A.75.75 0 012 10z"
+                                                            clipRule="evenodd"
+                                                        />
+                                                    </svg>
+                                                </span>
+                                                <div className="min-w-0">
+                                                    <p className="truncate text-[13px] font-bold text-ink">
+                                                        {category.name}
+                                                    </p>
+                                                    <p className="text-[11px] text-argon-muted">
+                                                        <span className="font-bold text-ink">
+                                                            {formatNumber(
+                                                                category.stock,
+                                                            )}
+                                                        </span>{' '}
+                                                        units on hand
+                                                    </p>
+                                                </div>
+                                            </div>
+                                            <Link
+                                                href={route('products.index')}
+                                                aria-label={`View ${category.name}`}
+                                                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-ink transition group-hover:translate-x-1 group-hover:text-argon-primary"
+                                            >
+                                                <svg
+                                                    className="h-4 w-4"
+                                                    viewBox="0 0 20 20"
+                                                    fill="currentColor"
+                                                    aria-hidden="true"
+                                                >
+                                                    <path
+                                                        fillRule="evenodd"
+                                                        d="M7.21 14.77a.75.75 0 01.02-1.06L11.168 10 7.23 6.29a.75.75 0 111.04-1.08l4.5 4.25a.75.75 0 010 1.08l-4.5 4.25a.75.75 0 01-1.06-.02z"
+                                                        clipRule="evenodd"
+                                                    />
+                                                </svg>
+                                            </Link>
+                                        </li>
+                                    );
+                                })}
+                            </ul>
+                        )}
                     </section>
                 </div>
 
-                <section className="panel overflow-hidden">
-                    <div className="flex items-start justify-between gap-3 p-5">
+                {/* Recent Stock Movements Table */}
+                <section
+                    className={
+                        'panel overflow-hidden ' +
+                        (isMorphing ? 'morph-card' : '')
+                    }
+                    style={morphCardStyle(520)}
+                >
+                    <div className="flex items-center justify-between gap-3 px-5 py-4">
                         <div>
                             <h2 className="card-title">
                                 Recent Stock Movements
@@ -1412,14 +1273,14 @@ export default function Dashboard({
                     </div>
 
                     {recentLogs.length === 0 ? (
-                        <p className="px-5 pb-8 text-center text-xs text-gray-500">
+                        <p className="border-t border-line px-5 py-8 text-center text-xs text-argon-muted">
                             No stock movements have been recorded yet.
                         </p>
                     ) : (
                         <div className="overflow-x-auto">
                             <table className="w-full min-w-[780px] text-sm">
                                 <thead>
-                                    <tr className="border-y border-line/80 bg-canvas/50">
+                                    <tr className="border-y border-line bg-canvas/80">
                                         <th scope="col" className="th">
                                             Product
                                         </th>
@@ -1436,7 +1297,7 @@ export default function Dashboard({
                                             scope="col"
                                             className="th text-right"
                                         >
-                                            Stock after
+                                            Stock After
                                         </th>
                                         <th scope="col" className="th">
                                             By
@@ -1449,17 +1310,17 @@ export default function Dashboard({
                                         </th>
                                     </tr>
                                 </thead>
-                                <tbody className="divide-y divide-line/70">
+                                <tbody className="divide-y divide-line">
                                     {recentLogs.map((log) => (
                                         <tr
                                             key={log.id}
-                                            className="transition-colors hover:bg-brand-50/40"
+                                            className="transition-colors hover:bg-canvas/70"
                                         >
                                             <td className="td">
-                                                <div className="text-[13px] font-semibold text-ink">
+                                                <div className="text-[13px] font-bold text-ink">
                                                     {log.product?.name}
                                                 </div>
-                                                <div className="mt-0.5 font-mono text-[11px] text-gray-500">
+                                                <div className="mt-0.5 font-mono text-[11px] text-argon-muted">
                                                     {log.product?.sku}
                                                 </div>
                                             </td>
@@ -1468,27 +1329,27 @@ export default function Dashboard({
                                             </td>
                                             <td
                                                 className={
-                                                    'td whitespace-nowrap text-right font-semibold tabular-nums ' +
+                                                    'td whitespace-nowrap text-right font-bold tabular-nums ' +
                                                     (log.type === 'in'
-                                                        ? 'text-emerald-600'
-                                                        : 'text-rose-600')
+                                                        ? 'text-[#1aae6f]'
+                                                        : 'text-argon-error')
                                                 }
                                             >
                                                 {formatSignedQuantity(
                                                     log.type,
                                                     log.quantity,
                                                 )}{' '}
-                                                <span className="font-normal text-gray-500">
+                                                <span className="font-normal text-argon-muted">
                                                     {log.product?.unit}
                                                 </span>
                                             </td>
-                                            <td className="td whitespace-nowrap text-right tabular-nums">
+                                            <td className="td whitespace-nowrap text-right font-semibold tabular-nums text-ink">
                                                 {formatNumber(log.stock_after)}
                                             </td>
-                                            <td className="td whitespace-nowrap">
+                                            <td className="td whitespace-nowrap text-argon-text">
                                                 {log.user?.name}
                                             </td>
-                                            <td className="td whitespace-nowrap text-right text-xs text-gray-500">
+                                            <td className="td whitespace-nowrap text-right text-xs text-argon-muted">
                                                 {formatDateTime(
                                                     log.created_at,
                                                     timezone,

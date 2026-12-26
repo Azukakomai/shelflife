@@ -4,60 +4,158 @@
 
 @layer base {
     body {
-        @apply bg-canvas text-ink antialiased;
+        @apply bg-canvas text-argon-text antialiased;
     }
 
     ::selection {
-        @apply bg-brand-100 text-brand-800;
+        @apply bg-argon-info/20 text-argon-dark;
     }
 }
 
 @layer components {
-    /* Surfaces: one radius, one border, one shadow. */
+    /* Argon Dashboard 2 card surfaces */
     .panel {
-        @apply rounded-[20px] border border-line bg-white shadow-card;
+        @apply rounded-2xl border border-line/70 bg-white shadow-soft;
     }
 
-    /* Typography: page title, card title and supporting text only. */
+    /* Typography */
     .page-title {
-        @apply text-[26px] font-semibold leading-tight tracking-[-0.025em] text-ink;
+        @apply text-2xl font-bold leading-tight tracking-tight text-white;
     }
 
     .page-subtitle {
-        @apply mt-1 text-[13px] leading-5 text-gray-500;
+        @apply mt-1 text-[13px] leading-5 text-white/85;
     }
 
     .card-title {
-        @apply text-sm font-semibold leading-5 text-ink;
+        @apply text-[15px] font-bold leading-5 text-ink;
     }
 
     .card-subtitle {
-        @apply mt-0.5 text-xs leading-4 text-gray-500;
+        @apply mt-0.5 text-xs leading-4 text-argon-muted;
     }
 
-    /* Tables: aligned with the 20px card padding. */
+    /* Argon tables */
     .th {
-        @apply px-5 py-2.5 text-left text-[11px] font-medium text-gray-500;
+        @apply px-5 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-argon-muted;
     }
 
     .td {
-        @apply px-5 py-3 text-sm text-gray-600;
+        @apply px-5 py-3.5 text-sm text-argon-text;
     }
 
-    /* Pill buttons. */
+    /* Argon buttons */
     .action-pill {
-        @apply inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full bg-ink px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2;
+        @apply inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-argon-primary px-4 py-2 text-xs font-bold text-white shadow-argon transition duration-150 hover:-translate-y-0.5 hover:bg-[#4b5fd6] focus:outline-none focus:ring-2 focus:ring-white/80 focus:ring-offset-2 focus:ring-offset-argon-info;
     }
 
     .ghost-pill {
-        @apply inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full border border-line bg-white px-3.5 py-2 text-xs font-medium text-gray-600 shadow-sm transition hover:border-brand-200 hover:bg-brand-50/60 hover:text-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-1;
+        @apply inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg border border-line bg-white px-3.5 py-2 text-xs font-bold text-ink shadow-sm transition duration-150 hover:-translate-y-0.5 hover:border-argon-primary/30 hover:text-argon-primary focus:outline-none focus:ring-2 focus:ring-argon-info focus:ring-offset-1;
+    }
+
+    .banner-pill {
+        @apply inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-white/95 px-3.5 py-2 text-xs font-bold text-ink shadow-argon transition duration-150 hover:-translate-y-0.5 hover:bg-white focus:outline-none focus:ring-2 focus:ring-white;
+    }
+
+    .banner-ghost-pill {
+        @apply inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg border border-white/40 bg-white/15 px-3.5 py-2 text-xs font-bold text-white backdrop-blur-sm transition duration-150 hover:-translate-y-0.5 hover:bg-white/25 focus:outline-none focus:ring-2 focus:ring-white;
     }
 
     .icon-button {
-        @apply inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-transparent bg-canvas text-gray-500 transition hover:bg-brand-50 hover:text-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-1;
+        @apply inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-line/80 bg-white text-argon-text shadow-sm transition hover:border-argon-primary/30 hover:bg-brand-50 hover:text-argon-primary focus:outline-none focus:ring-2 focus:ring-argon-info focus:ring-offset-1;
     }
 
     .select-field {
-        @apply rounded-xl border-line bg-white py-2 pl-3 pr-8 text-sm text-ink shadow-sm focus:border-brand-400 focus:ring-brand-400;
+        @apply rounded-lg border-gray-300 bg-white py-2 pl-3 pr-8 text-sm text-ink shadow-sm focus:border-argon-info focus:ring-argon-info;
+    }
+}
+
+/* Login-to-Dashboard Morph Transitions */
+@keyframes argonBannerMorph {
+    0% {
+        height: 100vh;
+        background: linear-gradient(135deg, #1171ef 0%, #11cdef 55%, #5e72e4 100%);
+    }
+    100% {
+        height: 300px;
+        background: linear-gradient(135deg, #1171ef 0%, #11cdef 100%);
+    }
+}
+
+@keyframes argonSidenavMorph {
+    0% {
+        opacity: 0;
+        transform: translate3d(-44px, 16px, 0) scale(0.94);
+    }
+    100% {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+    }
+}
+
+@keyframes argonNavbarMorph {
+    0% {
+        opacity: 0;
+        transform: translate3d(0, -14px, 0);
+    }
+    100% {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+    }
+}
+
+@keyframes argonCardMorph {
+    0% {
+        opacity: 0;
+        transform: translate3d(0, 28px, 0) scale(0.94);
+    }
+    100% {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+    }
+}
+
+@keyframes argonBackdropFade {
+    0% {
+        opacity: 1;
+        transform: scale(1);
+    }
+    40% {
+        opacity: 0.92;
+        transform: scale(1.03);
+    }
+    100% {
+        opacity: 0;
+        transform: scale(1.08);
+    }
+}
+
+.morph-banner {
+    animation: argonBannerMorph 780ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.morph-sidenav {
+    animation: argonSidenavMorph 720ms cubic-bezier(0.22, 1, 0.36, 1) 80ms both;
+}
+
+.morph-navbar {
+    animation: argonNavbarMorph 620ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
+}
+
+.morph-card {
+    animation: argonCardMorph 680ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.morph-veil {
+    animation: argonBackdropFade 760ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .morph-banner,
+    .morph-sidenav,
+    .morph-navbar,
+    .morph-card,
+    .morph-veil {
+        animation: none !important;
     }
 }

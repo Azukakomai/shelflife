@@ -1,16 +1,16 @@
-import { InertiaLinkProps, Link } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
 import { PropsWithChildren } from 'react';
 
 export default function Guest({ children }: PropsWithChildren) {
     return (
-        <div className="flex min-h-screen flex-col items-center justify-center bg-canvas px-4 py-10">
+        <div className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-br from-[#1171ef] via-[#11cdef] to-[#5e72e4] px-4 py-10">
             <div className="w-full max-w-sm">
                 <Link
                     href="/"
                     className="mx-auto mb-5 flex w-fit items-center gap-2.5"
                 >
                     <span
-                        className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-soft"
+                        className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-argon-primary shadow-argon"
                         aria-hidden="true"
                     >
                         <svg
@@ -18,7 +18,7 @@ export default function Guest({ children }: PropsWithChildren) {
                             viewBox="0 0 24 24"
                             fill="none"
                             stroke="currentColor"
-                            strokeWidth={1.9}
+                            strokeWidth={2}
                         >
                             <path
                                 strokeLinecap="round"
@@ -28,10 +28,10 @@ export default function Guest({ children }: PropsWithChildren) {
                         </svg>
                     </span>
                     <span className="leading-tight">
-                        <span className="block text-base font-semibold tracking-tight text-ink">
+                        <span className="block text-base font-bold tracking-tight text-white">
                             Shelflife
                         </span>
-                        <span className="block text-[11px] text-gray-400">
+                        <span className="block text-[11px] font-medium text-white/80">
                             Inventory
                         </span>
                     </span>
@@ -39,7 +39,7 @@ export default function Guest({ children }: PropsWithChildren) {
 
                 <div className="panel p-5 sm:p-6">{children}</div>
 
-                <p className="mt-5 text-center text-[11px] text-gray-400">
+                <p className="mt-5 text-center text-[11px] text-white/80">
                     Shelflife Inventory · Simple stock control
                 </p>
             </div>

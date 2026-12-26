@@ -1,11 +1,15 @@
 import Dropdown from '@/Components/Dropdown';
 import FlashToasts from '@/Components/FlashToasts';
 import NavLink from '@/Components/NavLink';
+import { consumeAuthMorph, MorphRect } from '@/lib/authMorph';
 import { Link, router, usePage } from '@inertiajs/react';
 import {
     FormEvent,
     PropsWithChildren,
     ReactNode,
+    useEffect,
+    useLayoutEffect,
+    useRef,
     useState,
 } from 'react';
 
@@ -18,6 +22,23 @@ function initialsOf(name: string): string {
         .join('');
 }
 
+function getPageLabel(): string {
+    if (route().current('dashboard')) {
+        return 'Dashboard';
+    }
+    if (route().current('products.*')) {
+        return 'Products';
+    }
+    if (route().current('stock-logs.*')) {
+        return 'Stock History';
+    }
+    if (route().current('profile.*')) {
+        return 'Profile';
+    }
+
+    return 'Overview';
+}
+
 export default function Authenticated({
     header,
     children,
@@ -26,20 +47,84 @@ export default function Authenticated({
     const user = auth.user;
 
     const [sidebarOpen, setSidebarOpen] = useState(false);
+    const [miniSidenav, setMiniSidenav] = useState(false);
     const [search, setSearch] = useState('');
+
+    const [morphOrigin] = useState<MorphRect | null>(() => consumeAuthMorph());
+    const [morphVisible, setMorphVisible] = useState(morphOrigin !== null);
+    const morphGhostRef = useRef<HTMLDivElement>(null);
+
+    useLayoutEffect(() => {
+        if (!morphOrigin || !morphGhostRef.current) {
+            return;
+        }
+
+        const el = morphGhostRef.current;
+        const isDesktop = window.innerWidth >= 1280;
+        const targetLeft = isDesktop ? 288 : 16;
+        const targetTop = 96;
+        const targetWidth = Math.max(
+            300,
+            Math.min(1360, window.innerWidth - targetLeft - (isDesktop ? 32 : 16)),
+        );
+        const targetHeight = Math.max(320, Math.min(520, window.innerHeight - 140));
+
+        const animation = el.animate(
+            [
+                {
+                    left: `${morphOrigin.left}px`,
+                    top: `${morphOrigin.top}px`,
+                    width: `${morphOrigin.width}px`,
+                    height: `${morphOrigin.height}px`,
+                    borderRadius: '20px',
+                    opacity: 0.96,
+                },
+                {
+                    left: `${targetLeft}px`,
+                    top: `${targetTop}px`,
+                    width: `${targetWidth}px`,
+                    height: `${targetHeight}px`,
+                    borderRadius: '16px',
+                    opacity: 0,
+                },
+            ],
+            {
+                duration: 700,
+                easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+                fill: 'forwards',
+            },
+        );
+
+        animation.onfinish = () => setMorphVisible(false);
+
+        return () => animation.cancel();
+    }, [morphOrigin]);
+
+    useEffect(() => {
+        if (!morphVisible) {
+            return;
+        }
+
+        const fallback = window.setTimeout(() => setMorphVisible(false), 850);
+        return () => window.clearTimeout(fallback);
+    }, [morphVisible]);
+
+    const isMorphing = morphOrigin !== null;
+    const pageLabel = getPageLabel();
 
     const navigation = [
         {
             name: 'Dashboard',
             href: route('dashboard'),
-            active: route().current('dashboard'),
+            active: Boolean(route().current('dashboard')),
+            iconColor: 'text-argon-primary',
             icon: (
                 <svg
-                    className="h-[18px] w-[18px]"
+                    className="h-4 w-4"
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
-                    strokeWidth={1.8}
+                    strokeWidth={2}
                     aria-hidden="true"
                 >
                     <path
@@ -53,15 +138,16 @@ export default function Authenticated({
         {
             name: 'Products',
             href: route('products.index'),
-            active: route().current('products.*'),
+            active: Boolean(route().current('products.*')),
             badge: lowStockCount,
+            iconColor: 'text-argon-warning',
             icon: (
                 <svg
-                    className="h-[18px] w-[18px]"
+                    className="h-4 w-4"
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
-                    strokeWidth={1.8}
+                    strokeWidth={2}
                     aria-hidden="true"
                 >
                     <path
@@ -75,14 +161,15 @@ export default function Authenticated({
         {
             name: 'Stock History',
             href: route('stock-logs.index'),
-            active: route().current('stock-logs.*'),
+            active: Boolean(route().current('stock-logs.*')),
+            iconColor: 'text-argon-success',
             icon: (
                 <svg
-                    className="h-[18px] w-[18px]"
+                    className="h-4 w-4"
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
-                    strokeWidth={1.8}
+                    strokeWidth={2}
                     aria-hidden="true"
                 >
                     <path
@@ -108,36 +195,61 @@ export default function Authenticated({
 
     const closeSidebar = () => setSidebarOpen(false);
 
-    const iconTileClass = (active: boolean) =>
-        'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition ' +
-        (active
-            ? 'bg-white text-brand-600 shadow-sm ring-1 ring-brand-100'
-            : 'bg-transparent text-gray-400 group-hover:text-gray-600');
-
     return (
-        <div className="min-h-screen bg-canvas">
+        <div className="relative min-h-screen bg-canvas">
+            {/* Argon Top 300px Cyan-Blue Hero Backdrop */}
+            <div
+                aria-hidden="true"
+                className={
+                    'pointer-events-none absolute inset-x-0 top-0 h-[300px] bg-gradient-to-r from-[#1171ef] to-[#11cdef] ' +
+                    (isMorphing ? 'morph-banner z-0' : 'z-0')
+                }
+            />
+
+            {/* Morphing Card Ghost from Login Container */}
+            {morphVisible && morphOrigin && (
+                <div
+                    ref={morphGhostRef}
+                    aria-hidden="true"
+                    className="pointer-events-none fixed z-50 bg-white shadow-2xl"
+                    style={{
+                        left: morphOrigin.left,
+                        top: morphOrigin.top,
+                        width: morphOrigin.width,
+                        height: morphOrigin.height,
+                    }}
+                />
+            )}
+
             {sidebarOpen && (
                 <div
-                    className="fixed inset-0 z-40 bg-ink/40 backdrop-blur-sm lg:hidden"
+                    className="fixed inset-0 z-40 bg-argon-navy/45 backdrop-blur-sm xl:hidden"
                     onClick={closeSidebar}
                     aria-hidden="true"
                 />
             )}
 
+            {/* Argon Floating White Sidenav */}
             <aside
                 className={
-                    'fixed inset-y-0 left-0 z-50 flex w-60 flex-col border-r border-line bg-white transition-transform duration-200 ease-in-out lg:translate-x-0 ' +
-                    (sidebarOpen ? 'translate-x-0' : '-translate-x-full')
+                    'fixed inset-y-4 left-4 z-50 flex flex-col rounded-2xl bg-white shadow-soft transition-all duration-200 ease-in-out xl:translate-x-0 ' +
+                    (miniSidenav ? 'w-64 xl:w-[84px]' : 'w-64') +
+                    ' ' +
+                    (sidebarOpen
+                        ? 'translate-x-0'
+                        : '-translate-x-[calc(100%+2rem)]') +
+                    ' ' +
+                    (isMorphing ? 'morph-sidenav' : '')
                 }
             >
-                <div className="flex h-16 shrink-0 items-center justify-between px-4">
+                <div className="flex h-16 shrink-0 items-center justify-between px-5">
                     <Link
                         href={route('dashboard')}
-                        className="flex items-center gap-2.5 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2"
+                        className="flex items-center gap-3 overflow-hidden rounded-xl focus:outline-none focus:ring-2 focus:ring-argon-info"
                         onClick={closeSidebar}
                     >
                         <span
-                            className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 via-brand-600 to-brand-800 text-white shadow-soft ring-1 ring-white/20"
+                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#1171ef] to-[#11cdef] text-white shadow-argon"
                             aria-hidden="true"
                         >
                             <svg
@@ -145,7 +257,7 @@ export default function Authenticated({
                                 viewBox="0 0 24 24"
                                 fill="none"
                                 stroke="currentColor"
-                                strokeWidth={1.9}
+                                strokeWidth={2}
                             >
                                 <path
                                     strokeLinecap="round"
@@ -154,19 +266,25 @@ export default function Authenticated({
                                 />
                             </svg>
                         </span>
-                        <span className="leading-tight">
-                            <span className="block text-[15px] font-bold tracking-tight text-ink">
+                        <span
+                            className={
+                                'leading-tight transition-opacity duration-200 ' +
+                                (miniSidenav ? 'xl:hidden' : '')
+                            }
+                        >
+                            <span className="block text-sm font-bold tracking-tight text-ink">
                                 Shelflife
                             </span>
-                            <span className="block text-[11px] text-gray-500">
-                                Inventory
+                            <span className="block text-[11px] font-medium text-argon-muted">
+                                Inventory UI
                             </span>
                         </span>
                     </Link>
+
                     <button
                         type="button"
                         onClick={closeSidebar}
-                        className="rounded-full p-1.5 text-gray-500 transition hover:bg-gray-100 hover:text-ink focus:outline-none focus:ring-2 focus:ring-brand-500 lg:hidden"
+                        className="rounded-lg p-1.5 text-argon-muted transition hover:bg-canvas hover:text-ink focus:outline-none focus:ring-2 focus:ring-argon-info xl:hidden"
                         aria-label="Close navigation"
                     >
                         <svg
@@ -180,10 +298,9 @@ export default function Authenticated({
                     </button>
                 </div>
 
+                <div className="mx-4 h-px bg-gradient-to-r from-transparent via-gray-300/70 to-transparent" />
+
                 <nav className="flex flex-1 flex-col overflow-y-auto px-3 py-4">
-                    <p className="mb-2 px-2.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-gray-400">
-                        Menu
-                    </p>
                     <div className="space-y-1">
                         {navigation.map((item) => (
                             <NavLink
@@ -191,15 +308,35 @@ export default function Authenticated({
                                 href={item.href}
                                 active={item.active}
                                 onClick={closeSidebar}
+                                title={miniSidenav ? item.name : undefined}
                             >
-                                <span className={iconTileClass(item.active)}>
+                                <span
+                                    className={
+                                        'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition ' +
+                                        (item.active
+                                            ? 'bg-white text-argon-primary shadow-sm'
+                                            : item.iconColor)
+                                    }
+                                >
                                     {item.icon}
                                 </span>
-                                <span>{item.name}</span>
+                                <span
+                                    className={
+                                        'truncate ' +
+                                        (miniSidenav ? 'xl:hidden' : '')
+                                    }
+                                >
+                                    {item.name}
+                                </span>
                                 {'badge' in item &&
                                     typeof item.badge === 'number' &&
                                     item.badge > 0 && (
-                                        <span className="ms-auto inline-flex min-w-[1.5rem] items-center justify-center rounded-full bg-brand-600 px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-white shadow-sm">
+                                        <span
+                                            className={
+                                                'ms-auto inline-flex min-w-[1.4rem] items-center justify-center rounded-full bg-argon-error px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-white ' +
+                                                (miniSidenav ? 'xl:hidden' : '')
+                                            }
+                                        >
                                             {item.badge}
                                         </span>
                                     )}
@@ -207,25 +344,34 @@ export default function Authenticated({
                         ))}
                     </div>
 
-                    <p className="mb-2 mt-6 px-2.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-gray-400">
-                        Account
+                    <p
+                        className={
+                            'mb-2 mt-6 px-3 text-[11px] font-bold uppercase tracking-wider text-argon-muted ' +
+                            (miniSidenav ? 'xl:hidden' : '')
+                        }
+                    >
+                        Account Pages
                     </p>
                     <NavLink
                         href={route('profile.edit')}
-                        active={route().current('profile.*')}
+                        active={Boolean(route().current('profile.*'))}
                         onClick={closeSidebar}
+                        title={miniSidenav ? 'Profile' : undefined}
                     >
                         <span
-                            className={iconTileClass(
-                                Boolean(route().current('profile.*')),
-                            )}
+                            className={
+                                'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition ' +
+                                (route().current('profile.*')
+                                    ? 'bg-white text-argon-primary shadow-sm'
+                                    : 'text-ink')
+                            }
                         >
                             <svg
-                                className="h-[18px] w-[18px]"
+                                className="h-4 w-4"
                                 viewBox="0 0 24 24"
                                 fill="none"
                                 stroke="currentColor"
-                                strokeWidth={1.8}
+                                strokeWidth={2}
                                 aria-hidden="true"
                             >
                                 <path
@@ -235,79 +381,76 @@ export default function Authenticated({
                                 />
                             </svg>
                         </span>
-                        <span>Profile</span>
+                        <span className={miniSidenav ? 'xl:hidden' : ''}>
+                            Profile
+                        </span>
                     </NavLink>
 
-                    <div className="mt-auto pt-5">
-                        <div className="relative overflow-hidden rounded-[20px] bg-gradient-to-br from-brand-500 via-brand-600 to-brand-900 p-4 text-white shadow-soft">
+                    {/* Argon Sidenav Footer Card */}
+                    <div
+                        className={
+                            'mt-auto pt-4 ' + (miniSidenav ? 'xl:hidden' : '')
+                        }
+                    >
+                        <div className="rounded-xl border border-line bg-canvas p-4 text-center">
                             <span
-                                className="pointer-events-none absolute -right-10 -top-12 h-32 w-32 rounded-full bg-white/15 blur-2xl"
+                                className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#5e72e4] to-[#825ee4] text-white shadow-argon"
                                 aria-hidden="true"
-                            />
-                            <span
-                                className="pointer-events-none absolute -bottom-14 -left-8 h-28 w-28 rounded-full bg-fuchsia-400/20 blur-2xl"
-                                aria-hidden="true"
-                            />
-                            <div className="relative">
-                                <span
-                                    className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/15 ring-1 ring-inset ring-white/20"
-                                    aria-hidden="true"
+                            >
+                                <svg
+                                    className="h-5 w-5"
+                                    viewBox="0 0 20 20"
+                                    fill="currentColor"
                                 >
-                                    <svg
-                                        className="h-4 w-4"
-                                        viewBox="0 0 20 20"
-                                        fill="currentColor"
-                                    >
-                                        <path
-                                            fillRule="evenodd"
-                                            d="M10 2a6 6 0 00-6 6c0 1.887-.454 3.665-1.257 5.226a.75.75 0 00.643 1.118h13.228a.75.75 0 00.643-1.118A11.943 11.943 0 0111 8a6 6 0 00-1-6zm1.5 15.5a1.5 1.5 0 01-3 0h3z"
-                                            clipRule="evenodd"
-                                        />
-                                    </svg>
-                                </span>
-                                <p className="mt-3 text-sm font-semibold">
-                                    Low-stock alerts
-                                </p>
-                                <p className="mt-1 text-xs leading-5 text-white/80">
-                                    {lowStockCount > 0
-                                        ? `${lowStockCount} ${
-                                              lowStockCount === 1
-                                                  ? 'product is'
-                                                  : 'products are'
-                                          } at or below minimum stock.`
-                                        : 'Every product is above its minimum level.'}
-                                </p>
-                                <Link
-                                    href={`${route('dashboard')}#low-stock`}
-                                    onClick={closeSidebar}
-                                    className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-white px-3 py-2 text-xs font-semibold text-brand-700 shadow-sm transition hover:bg-brand-50 focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-brand-700"
-                                >
-                                    Review stock
-                                    <svg
-                                        className="h-3.5 w-3.5"
-                                        viewBox="0 0 20 20"
-                                        fill="currentColor"
-                                        aria-hidden="true"
-                                    >
-                                        <path
-                                            fillRule="evenodd"
-                                            d="M3 10a.75.75 0 01.75-.75h10.638L10.23 5.29a.75.75 0 111.04-1.08l5.5 5.25a.75.75 0 010 1.08l-5.5 5.25a.75.75 0 11-1.04-1.08l4.158-3.96H3.75A.75.75 0 013 10z"
-                                            clipRule="evenodd"
-                                        />
-                                    </svg>
-                                </Link>
-                            </div>
+                                    <path
+                                        fillRule="evenodd"
+                                        d="M10 2a6 6 0 00-6 6c0 1.887-.454 3.665-1.257 5.226a.75.75 0 00.643 1.118h13.228a.75.75 0 00.643-1.118A11.943 11.943 0 0111 8a6 6 0 00-1-6zm1.5 15.5a1.5 1.5 0 01-3 0h3z"
+                                        clipRule="evenodd"
+                                    />
+                                </svg>
+                            </span>
+                            <p className="mt-3 text-xs font-bold text-ink">
+                                Low-stock alerts
+                            </p>
+                            <p className="mt-1 text-[11px] leading-4 text-argon-text">
+                                {lowStockCount > 0
+                                    ? `${lowStockCount} ${
+                                          lowStockCount === 1
+                                              ? 'product needs'
+                                              : 'products need'
+                                      } restock.`
+                                    : 'All products are healthy.'}
+                            </p>
+                            <Link
+                                href={`${route('dashboard')}#low-stock`}
+                                onClick={closeSidebar}
+                                className="mt-3 inline-flex w-full items-center justify-center rounded-lg bg-gradient-to-r from-[#1171ef] to-[#11cdef] px-3 py-2 text-[11px] font-bold uppercase tracking-wide text-white shadow-argon transition hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-argon-info"
+                            >
+                                Review Stock
+                            </Link>
                         </div>
                     </div>
                 </nav>
             </aside>
 
-            <div className="lg:pl-60">
-                <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-line bg-white/90 px-4 backdrop-blur-md sm:px-6 lg:px-8">
+            {/* Main Content Shell */}
+            <div
+                className={
+                    'relative z-10 transition-[padding] duration-200 ' +
+                    (miniSidenav ? 'xl:pl-[112px]' : 'xl:pl-[284px]')
+                }
+            >
+                {/* Transparent Argon Navbar sitting on top of the Blue Hero Banner */}
+                <header
+                    className={
+                        'flex h-20 items-center gap-3 px-4 sm:px-6 lg:px-8 ' +
+                        (isMorphing ? 'morph-navbar' : '')
+                    }
+                >
                     <button
                         type="button"
                         onClick={() => setSidebarOpen(true)}
-                        className="flex h-9 w-9 items-center justify-center rounded-full border border-line bg-white text-gray-500 transition hover:bg-gray-50 hover:text-ink focus:outline-none focus:ring-2 focus:ring-brand-500 lg:hidden"
+                        className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/15 text-white transition hover:bg-white/25 focus:outline-none focus:ring-2 focus:ring-white xl:hidden"
                         aria-label="Open navigation"
                     >
                         <svg
@@ -315,7 +458,7 @@ export default function Authenticated({
                             viewBox="0 0 24 24"
                             fill="none"
                             stroke="currentColor"
-                            strokeWidth={1.8}
+                            strokeWidth={2}
                             aria-hidden="true"
                         >
                             <path
@@ -326,45 +469,103 @@ export default function Authenticated({
                         </svg>
                     </button>
 
-                    <form
-                        onSubmit={submitSearch}
-                        className="relative hidden w-full max-w-md sm:block"
-                        role="search"
-                    >
-                        <svg
-                            className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400"
-                            viewBox="0 0 20 20"
-                            fill="currentColor"
-                            aria-hidden="true"
-                        >
-                            <path
-                                fillRule="evenodd"
-                                d="M9 3.5a5.5 5.5 0 100 11 5.5 5.5 0 000-11zM2 9a7 7 0 1112.452 4.391l3.328 3.329a.75.75 0 11-1.06 1.06l-3.329-3.328A7 7 0 012 9z"
-                                clipRule="evenodd"
-                            />
-                        </svg>
-                        <input
-                            type="search"
-                            value={search}
-                            onChange={(event) => setSearch(event.target.value)}
-                            placeholder="Search products..."
-                            aria-label="Search products"
-                            className="w-full rounded-full border border-line bg-canvas py-2 pl-9 pr-4 text-[13px] text-ink placeholder:text-gray-500 focus:border-brand-300 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/20"
-                        />
-                    </form>
+                    <div className="flex items-center gap-4">
+                        <div className="leading-tight">
+                            <div className="flex items-center gap-1.5 text-xs text-white/80">
+                                <Link
+                                    href={route('dashboard')}
+                                    className="hover:text-white"
+                                    aria-label="Home"
+                                >
+                                    <svg
+                                        className="h-3.5 w-3.5"
+                                        viewBox="0 0 20 20"
+                                        fill="currentColor"
+                                        aria-hidden="true"
+                                    >
+                                        <path
+                                            fillRule="evenodd"
+                                            d="M9.293 2.293a1 1 0 011.414 0l7 7A1 1 0 0117 11h-1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-3a1 1 0 00-1-1H9a1 1 0 00-1 1v3a1 1 0 01-1 1H5a1 1 0 01-1-1v-6H3a1 1 0 01-.707-1.707l7-7z"
+                                            clipRule="evenodd"
+                                        />
+                                    </svg>
+                                </Link>
+                                <span>/</span>
+                                <span className="font-medium text-white">
+                                    {pageLabel}
+                                </span>
+                            </div>
+                            <div className="mt-0.5 text-sm font-bold text-white">
+                                {pageLabel}
+                            </div>
+                        </div>
 
-                    <div className="ms-auto flex items-center gap-1.5 sm:gap-2">
+                        <button
+                            type="button"
+                            onClick={() => setMiniSidenav((prev) => !prev)}
+                            className="hidden h-8 w-8 items-center justify-center rounded-lg text-white/90 transition hover:bg-white/15 hover:text-white focus:outline-none focus:ring-2 focus:ring-white xl:inline-flex"
+                            aria-label="Toggle compact sidebar"
+                            title="Toggle compact sidebar"
+                        >
+                            <svg
+                                className="h-4 w-4"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth={2}
+                                aria-hidden="true"
+                            >
+                                <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    d="M3.75 6.75h16.5M3.75 12h12m-12 5.25h16.5"
+                                />
+                            </svg>
+                        </button>
+                    </div>
+
+                    <div className="ms-auto flex items-center gap-2.5 sm:gap-3">
+                        <form
+                            onSubmit={submitSearch}
+                            className="relative hidden w-56 sm:block lg:w-64"
+                            role="search"
+                        >
+                            <svg
+                                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-argon-muted"
+                                viewBox="0 0 20 20"
+                                fill="currentColor"
+                                aria-hidden="true"
+                            >
+                                <path
+                                    fillRule="evenodd"
+                                    d="M9 3.5a5.5 5.5 0 100 11 5.5 5.5 0 000-11zM2 9a7 7 0 1112.452 4.391l3.328 3.329a.75.75 0 11-1.06 1.06l-3.329-3.328A7 7 0 012 9z"
+                                    clipRule="evenodd"
+                                />
+                            </svg>
+                            <input
+                                type="search"
+                                value={search}
+                                onChange={(event) =>
+                                    setSearch(event.target.value)
+                                }
+                                placeholder="Type here..."
+                                aria-label="Search products"
+                                className="w-full rounded-lg border-0 bg-white py-2 pl-9 pr-3 text-xs font-medium text-ink shadow-sm placeholder:text-argon-muted focus:outline-none focus:ring-2 focus:ring-white/80"
+                            />
+                        </form>
+
                         <Link
                             href={`${route('dashboard')}#low-stock`}
-                            className="relative flex h-9 w-9 items-center justify-center rounded-full border border-line bg-white text-gray-500 shadow-sm transition hover:border-brand-200 hover:bg-brand-50/60 hover:text-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                            className="relative flex h-9 w-9 items-center justify-center rounded-lg text-white transition hover:bg-white/15 focus:outline-none focus:ring-2 focus:ring-white"
                             aria-label={`Low-stock alerts: ${lowStockCount}`}
+                            title="Low-stock alerts"
                         >
                             <svg
                                 className="h-[18px] w-[18px]"
                                 viewBox="0 0 24 24"
                                 fill="none"
                                 stroke="currentColor"
-                                strokeWidth={1.8}
+                                strokeWidth={2}
                                 aria-hidden="true"
                             >
                                 <path
@@ -374,7 +575,7 @@ export default function Authenticated({
                                 />
                             </svg>
                             {lowStockCount > 0 && (
-                                <span className="absolute -right-0.5 -top-0.5 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-semibold tabular-nums text-white ring-2 ring-white">
+                                <span className="absolute right-0.5 top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-argon-error px-1 text-[10px] font-bold tabular-nums text-white ring-2 ring-[#11cdef]">
                                     {lowStockCount}
                                 </span>
                             )}
@@ -384,21 +585,16 @@ export default function Authenticated({
                             <Dropdown.Trigger>
                                 <button
                                     type="button"
-                                    className="flex items-center gap-2.5 rounded-full p-0.5 pr-1 transition hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-brand-500 sm:pr-2"
+                                    className="flex items-center gap-2 rounded-lg px-2 py-1 text-white transition hover:bg-white/15 focus:outline-none focus:ring-2 focus:ring-white"
                                 >
-                                    <span className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-100 text-xs font-semibold text-brand-700 ring-1 ring-inset ring-brand-200/70">
+                                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-xs font-bold text-argon-primary shadow-sm">
                                         {initialsOf(user.name)}
                                     </span>
-                                    <span className="hidden min-w-0 text-left leading-tight sm:block">
-                                        <span className="block max-w-[10rem] truncate text-[13px] font-semibold text-ink">
-                                            {user.name}
-                                        </span>
-                                        <span className="block max-w-[10rem] truncate text-[11px] text-gray-500">
-                                            {user.email}
-                                        </span>
+                                    <span className="hidden max-w-[9rem] truncate text-xs font-bold sm:block">
+                                        {user.name}
                                     </span>
                                     <svg
-                                        className="h-4 w-4 text-gray-400"
+                                        className="h-3.5 w-3.5 text-white/80"
                                         viewBox="0 0 20 20"
                                         fill="currentColor"
                                         aria-hidden="true"
@@ -413,6 +609,14 @@ export default function Authenticated({
                             </Dropdown.Trigger>
 
                             <Dropdown.Content>
+                                <div className="border-b border-line px-4 py-2">
+                                    <p className="truncate text-xs font-bold text-ink">
+                                        {user.name}
+                                    </p>
+                                    <p className="truncate text-[11px] text-argon-muted">
+                                        {user.email}
+                                    </p>
+                                </div>
                                 <Dropdown.Link href={route('profile.edit')}>
                                     Profile
                                 </Dropdown.Link>
@@ -431,12 +635,10 @@ export default function Authenticated({
                 <FlashToasts />
 
                 {header && (
-                    <div className="border-b border-line bg-white px-4 py-4 sm:px-6 lg:px-8">
-                        {header}
-                    </div>
+                    <div className="px-4 pb-2 sm:px-6 lg:px-8">{header}</div>
                 )}
 
-                <main className="px-4 py-5 sm:px-6 lg:px-8 lg:py-6">
+                <main className="px-4 pb-10 pt-2 sm:px-6 lg:px-8">
                     <div className="mx-auto max-w-[1440px]">{children}</div>
                 </main>
             </div>

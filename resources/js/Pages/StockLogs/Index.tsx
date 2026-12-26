@@ -135,10 +135,10 @@ export default function Index({
                     </div>
                     <a
                         href={exportUrl}
-                        className="action-pill self-start sm:self-auto"
+                        className="banner-pill self-start sm:self-auto"
                     >
                         <svg
-                            className="h-3.5 w-3.5"
+                            className="h-3.5 w-3.5 text-argon-primary"
                             viewBox="0 0 20 20"
                             fill="currentColor"
                             aria-hidden="true"
