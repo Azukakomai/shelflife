@@ -3,14 +3,18 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StockLogFilterRequest;
-use App\Models\Product;
 use App\Models\StockLog;
+use App\Support\InventoryCache;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class StockLogController extends Controller
 {
+    public function __construct(
+        private readonly InventoryCache $cache,
+    ) {}
+
     /**
      * Display the filterable stock history.
      */
@@ -28,7 +32,7 @@ class StockLogController extends Controller
 
         return Inertia::render('StockLogs/Index', [
             'logs' => $logs,
-            'products' => Product::query()->orderBy('name')->orderBy('id')->get(['id', 'name', 'sku']),
+            'products' => $this->cache->productOptions(),
             'filters' => [
                 'product_id' => isset($filters['product_id']) ? (int) $filters['product_id'] : null,
                 'type' => $filters['type'] ?? null,

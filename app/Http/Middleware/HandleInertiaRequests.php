@@ -2,8 +2,7 @@
 
 namespace App\Http\Middleware;
 
-use App\Models\Product;
-use App\Models\Setting;
+use App\Support\InventoryCache;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -15,6 +14,10 @@ class HandleInertiaRequests extends Middleware
      * @var string
      */
     protected $rootView = 'app';
+
+    public function __construct(
+        private readonly InventoryCache $cache,
+    ) {}
 
     /**
      * Determine the current asset version.
@@ -41,8 +44,8 @@ class HandleInertiaRequests extends Middleware
                 'error' => fn (): ?string => $request->session()->get('error'),
             ],
             'timezone' => config('app.timezone'),
-            'lowStockCount' => fn (): int => Product::query()->lowStock()->count(),
-            'priceUnit' => fn (): string => Setting::priceUnit(),
+            'lowStockCount' => fn (): int => $this->cache->lowStockCount(),
+            'priceUnit' => fn (): string => $this->cache->priceUnit(),
         ];
     }
 }

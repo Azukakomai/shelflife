@@ -5,10 +5,10 @@ namespace App\Http\Controllers;
 use App\Actions\RecordStockMovement;
 use App\Http\Requests\StoreProductRequest;
 use App\Http\Requests\UpdateProductRequest;
-use App\Models\Category;
 use App\Models\Product;
 use App\Models\StockLog;
 use App\Models\Unit;
+use App\Support\InventoryCache;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,6 +20,10 @@ use Inertia\Response;
 
 class ProductController extends Controller
 {
+    public function __construct(
+        private readonly InventoryCache $cache,
+    ) {}
+
     /**
      * Display the searchable, category-filterable product catalog.
      */
@@ -51,8 +55,8 @@ class ProductController extends Controller
 
         return Inertia::render('Products/Index', [
             'products' => $products,
-            'categories' => Category::query()->withCount('products')->orderBy('name')->get(['id', 'name']),
-            'units' => Unit::query()->withCount('products')->orderBy('name')->get(['id', 'name']),
+            'categories' => $this->cache->categoriesWithCounts(),
+            'units' => $this->cache->unitsWithCounts(),
             'filters' => [
                 'search' => $search,
                 'category' => $categoryId,

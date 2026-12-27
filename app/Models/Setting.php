@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\InventoryCache;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 
@@ -42,13 +43,7 @@ class Setting extends Model
      */
     public static function priceUnit(): string
     {
-        $value = static::query()
-            ->where('key', 'price_unit')
-            ->value('value');
-
-        return in_array($value, self::PRICE_UNITS, true)
-            ? $value
-            : self::PRICE_UNIT_USD;
+        return app(InventoryCache::class)->priceUnit();
     }
 
     /**
