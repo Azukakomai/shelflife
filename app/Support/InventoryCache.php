@@ -7,6 +7,7 @@ use App\Models\Product;
 use App\Models\Setting;
 use App\Models\StockLog;
 use App\Models\Unit;
+use App\Models\User;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
@@ -20,6 +21,8 @@ class InventoryCache
 
     private const VERSION_SETTINGS = 'inventory:ver:settings';
 
+    private const VERSION_USERS = 'inventory:ver:users';
+
     /**
      * Fresh and maximum-stale TTLs in seconds: [fresh, stale].
      */
@@ -30,6 +33,8 @@ class InventoryCache
     private const TTL_CATALOG = [300, 900];
 
     private const TTL_SETTINGS = [300, 1800];
+
+    private const TTL_USERS = [300, 900];
 
     /**
      * Get the cached dashboard summary, charts, low-stock items, and recent logs.
@@ -214,6 +219,22 @@ class InventoryCache
     }
 
     /**
+     * Get the cached list of users for selects and reference displays.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function users(): array
+    {
+        return Cache::memo()->flexible($this->usersKey(), self::TTL_USERS, function (): array {
+            return User::query()
+                ->orderBy('name')
+                ->orderBy('id')
+                ->get(['id', 'name', 'email', 'role'])
+                ->toArray();
+        });
+    }
+
+    /**
      * Synchronize dashboard cache after a database mutation.
      */
     public function syncDashboard(): void
@@ -250,6 +271,18 @@ class InventoryCache
     }
 
     /**
+     * Synchronize users and dashboard caches after a database mutation.
+     */
+    public function syncUsers(): void
+    {
+        $this->invalidateUsers();
+
+        DB::afterCommit(function (): void {
+            $this->invalidateUsers();
+        });
+    }
+
+    /**
      * Immediately invalidate dashboard cache keys and bump their version.
      */
     public function invalidateDashboard(): void
@@ -282,12 +315,24 @@ class InventoryCache
     }
 
     /**
+     * Immediately invalidate users and dashboard cache keys and bump their versions.
+     */
+    public function invalidateUsers(): void
+    {
+        $this->forgetFlexibleKey($this->usersKey());
+        $this->bumpVersion(self::VERSION_USERS);
+
+        $this->invalidateDashboard();
+    }
+
+    /**
      * Invalidate all inventory caches and optionally warm them from the database.
      */
     public function resync(bool $warm = false): void
     {
         $this->invalidateCatalog();
         $this->invalidateSettings();
+        $this->invalidateUsers();
 
         if ($warm) {
             $this->priceUnit();
@@ -295,6 +340,7 @@ class InventoryCache
             $this->categoriesWithCounts();
             $this->unitsWithCounts();
             $this->productOptions();
+            $this->users();
             $this->dashboardData();
         }
     }
@@ -315,10 +361,18 @@ class InventoryCache
         return 1;
     }
 
-    private function bumpVersion(string $versionKey): void
+    private function bumpVersion(string $versionKey): int
     {
-        $next = $this->version($versionKey) + 1;
-        Cache::memo()->forever($versionKey, $next);
+        $this->version($versionKey);
+
+        $next = Cache::memo()->increment($versionKey);
+
+        if (! is_int($next) || $next < 1) {
+            $next = $this->version($versionKey) + 1;
+            Cache::memo()->forever($versionKey, $next);
+        }
+
+        return $next;
     }
 
     private function forgetFlexibleKey(string $key): void
@@ -357,5 +411,10 @@ class InventoryCache
     private function priceUnitKey(): string
     {
         return sprintf('inventory:price_unit:v%d', $this->version(self::VERSION_SETTINGS));
+    }
+
+    private function usersKey(): string
+    {
+        return sprintf('inventory:users:v%d', $this->version(self::VERSION_USERS));
     }
 }

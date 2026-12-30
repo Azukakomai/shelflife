@@ -349,7 +349,7 @@ function HealthDonut({
     const gap = visibleCount > 1 ? 1.5 : 0;
 
     return (
-        <div className="relative mx-auto flex h-44 w-44 items-center justify-center">
+        <div className="relative mx-auto flex h-56 w-56 items-center justify-center">
             <svg
                 viewBox="0 0 120 120"
                 className="h-full w-full -rotate-90"
@@ -854,87 +854,81 @@ export default function Dashboard({
                             className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-argon-info/20 blur-2xl"
                             aria-hidden="true"
                         />
-                        <div className="relative flex items-start justify-between gap-3">
-                            <div>
-                                <h2 className="text-[15px] font-bold text-white">
-                                    Inventory Health
-                                </h2>
-                                <p className="mt-0.5 text-xs text-white/70">
-                                    {summary.lowStockCount > 0
-                                        ? `${formatNumber(summary.lowStockCount)} ${
-                                              summary.lowStockCount === 1
-                                                  ? 'product needs'
-                                                  : 'products need'
-                                          } restocking.`
-                                        : 'Every product is above minimum stock.'}
-                                </p>
-                            </div>
-                            <span className="rounded-md bg-white/10 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-argon-info">
-                                Live
-                            </span>
+                        <div className="relative">
+                            <h2 className="text-[15px] font-bold text-white">
+                                Inventory Health
+                            </h2>
+                            <p className="mt-0.5 text-xs text-white/70">
+                                {summary.lowStockCount > 0
+                                    ? `${formatNumber(summary.lowStockCount)} ${
+                                          summary.lowStockCount === 1
+                                              ? 'product needs'
+                                              : 'products need'
+                                      } restocking.`
+                                    : 'Every product is above minimum stock.'}
+                            </p>
                         </div>
 
-                        <div className="relative my-3 flex flex-col items-center gap-4 sm:flex-row">
+                        <div className="relative my-3 flex items-center justify-center">
                             <HealthDonut
                                 segments={healthSegments}
                                 total={healthTotal}
                                 activeIndex={activeHealthIndex}
                                 onActiveIndexChange={setActiveHealthIndex}
                             />
-
-                            <ul className="w-full flex-1 space-y-2">
-                                {healthSegments.map((segment, index) => {
-                                    const percent =
-                                        healthTotal > 0
-                                            ? Math.round(
-                                                  (segment.value / healthTotal) *
-                                                      100,
-                                              )
-                                            : 0;
-                                    const isActive =
-                                        activeHealthIndex === index;
-
-                                    return (
-                                        <li
-                                            key={segment.label}
-                                            tabIndex={0}
-                                            onMouseEnter={() =>
-                                                setActiveHealthIndex(index)
-                                            }
-                                            onMouseLeave={() =>
-                                                setActiveHealthIndex(null)
-                                            }
-                                            onFocus={() =>
-                                                setActiveHealthIndex(index)
-                                            }
-                                            onBlur={() =>
-                                                setActiveHealthIndex(null)
-                                            }
-                                            className={
-                                                'flex items-center justify-between rounded-xl px-3 py-2 text-xs outline-none transition ' +
-                                                (isActive
-                                                    ? 'bg-white/15'
-                                                    : 'bg-white/5 hover:bg-white/10')
-                                            }
-                                        >
-                                            <span className="flex items-center gap-2 text-white/90">
-                                                <span
-                                                    className={`h-2 w-2 rounded-full ${segment.dotClass}`}
-                                                    aria-hidden="true"
-                                                />
-                                                {segment.label}
-                                            </span>
-                                            <span className="font-bold tabular-nums text-white">
-                                                {formatNumber(segment.value)}{' '}
-                                                <span className="font-normal text-white/60">
-                                                    ({percent}%)
-                                                </span>
-                                            </span>
-                                        </li>
-                                    );
-                                })}
-                            </ul>
                         </div>
+
+                        <ul className="relative flex flex-wrap items-center justify-center gap-x-1.5 gap-y-2">
+                            {healthSegments.map((segment, index) => {
+                                const percent =
+                                    healthTotal > 0
+                                        ? Math.round(
+                                              (segment.value / healthTotal) *
+                                                  100,
+                                          )
+                                        : 0;
+                                const isActive = activeHealthIndex === index;
+
+                                return (
+                                    <li
+                                        key={segment.label}
+                                        tabIndex={0}
+                                        onMouseEnter={() =>
+                                            setActiveHealthIndex(index)
+                                        }
+                                        onMouseLeave={() =>
+                                            setActiveHealthIndex(null)
+                                        }
+                                        onFocus={() =>
+                                            setActiveHealthIndex(index)
+                                        }
+                                        onBlur={() =>
+                                            setActiveHealthIndex(null)
+                                        }
+                                        className={
+                                            'flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs outline-none transition ' +
+                                            (isActive
+                                                ? 'bg-white/15'
+                                                : 'bg-transparent hover:bg-white/10')
+                                        }
+                                    >
+                                        <span
+                                            className={`h-2 w-2 rounded-full ${segment.dotClass}`}
+                                            aria-hidden="true"
+                                        />
+                                        <span className="text-white/80">
+                                            {segment.label}
+                                        </span>
+                                        <span className="font-bold tabular-nums text-white">
+                                            {formatNumber(segment.value)}
+                                        </span>
+                                        <span className="text-white/50">
+                                            ({percent}%)
+                                        </span>
+                                    </li>
+                                );
+                            })}
+                        </ul>
 
                         <div className="relative mt-auto space-y-3 pt-2">
                             <div className="flex flex-wrap gap-1.5">

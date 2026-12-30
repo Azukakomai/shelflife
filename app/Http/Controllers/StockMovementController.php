@@ -7,6 +7,7 @@ use App\Http\Requests\StockMovementRequest;
 use App\Models\Product;
 use App\Models\StockLog;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Gate;
 
 class StockMovementController extends Controller
 {
@@ -18,6 +19,8 @@ class StockMovementController extends Controller
         Product $product,
         RecordStockMovement $recordStockMovement,
     ): RedirectResponse {
+        Gate::authorize('recordStock', $product);
+
         $data = $request->validated();
 
         $log = $recordStockMovement->handle(

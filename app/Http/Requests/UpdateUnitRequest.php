@@ -14,7 +14,10 @@ class UpdateUnitRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return true;
+        /** @var Unit $unit */
+        $unit = $this->route('unit');
+
+        return $this->user()?->can('update', $unit) ?? false;
     }
 
     /**

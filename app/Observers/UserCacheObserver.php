@@ -12,20 +12,28 @@ class UserCacheObserver
     ) {}
 
     /**
-     * Synchronize dashboard recent log author names when a user's name changes.
+     * Synchronize the users cache when a user is created.
+     */
+    public function created(User $user): void
+    {
+        $this->cache->syncUsers();
+    }
+
+    /**
+     * Synchronize users and dashboard caches when cached user attributes change.
      */
     public function updated(User $user): void
     {
-        if ($user->wasChanged('name')) {
-            $this->cache->syncDashboard();
+        if ($user->wasChanged('name') || $user->wasChanged('email') || $user->wasChanged('role')) {
+            $this->cache->syncUsers();
         }
     }
 
     /**
-     * Synchronize dashboard cache if a user is deleted.
+     * Synchronize users and dashboard caches if a user is deleted.
      */
     public function deleted(User $user): void
     {
-        $this->cache->syncDashboard();
+        $this->cache->syncUsers();
     }
 }

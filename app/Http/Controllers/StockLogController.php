@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StockLogFilterRequest;
 use App\Models\StockLog;
 use App\Support\InventoryCache;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -20,6 +21,8 @@ class StockLogController extends Controller
      */
     public function index(StockLogFilterRequest $request): Response
     {
+        Gate::authorize('viewAny', StockLog::class);
+
         $filters = $request->validated();
 
         $logs = StockLog::query()
@@ -47,6 +50,8 @@ class StockLogController extends Controller
      */
     public function export(StockLogFilterRequest $request): StreamedResponse
     {
+        Gate::authorize('viewAny', StockLog::class);
+
         $filters = $request->validated();
 
         $logs = StockLog::query()

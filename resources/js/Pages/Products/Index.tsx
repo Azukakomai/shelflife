@@ -38,7 +38,8 @@ export default function Index({
     units: Unit[];
     filters: { search: string; category: number | null };
 }>) {
-    const { priceUnit } = usePage().props;
+    const { priceUnit, auth } = usePage().props;
+    const isAdmin = auth.user.role === 'admin';
     const appliedSearch = filters.search ?? '';
     const appliedCategory = filters.category;
     const hasActiveFilters = appliedSearch !== '' || appliedCategory !== null;
@@ -173,54 +174,64 @@ export default function Index({
                         </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
-                        <div
-                            role="group"
-                            aria-label="Price unit"
-                            className="inline-flex items-center rounded-lg bg-white/95 p-0.5 shadow-argon"
-                        >
-                            <span className="pl-2.5 pr-1.5 text-[11px] font-bold text-argon-muted">
-                                Price unit
-                            </span>
-                            {(['$', 'IDR'] as const).map((unitOption) => {
-                                const active = priceUnit === unitOption;
+                        {isAdmin && (
+                            <div
+                                role="group"
+                                aria-label="Price unit"
+                                className="inline-flex items-center rounded-lg bg-white/95 p-0.5 shadow-argon"
+                            >
+                                <span className="pl-2.5 pr-1.5 text-[11px] font-bold text-argon-muted">
+                                    Price unit
+                                </span>
+                                {(['$', 'IDR'] as const).map((unitOption) => {
+                                    const active = priceUnit === unitOption;
 
-                                return (
-                                    <button
-                                        key={unitOption}
-                                        type="button"
-                                        onClick={() =>
-                                            updatePriceUnit(unitOption)
-                                        }
-                                        disabled={updatingPriceUnit || active}
-                                        aria-pressed={active}
-                                        className={
-                                            'rounded-md px-2.5 py-1 text-xs font-bold transition focus:outline-none focus:ring-2 focus:ring-argon-info ' +
-                                            (active
-                                                ? 'bg-argon-primary text-white shadow-sm'
-                                                : 'text-argon-text hover:bg-canvas hover:text-ink')
-                                        }
-                                    >
-                                        {unitOption}
-                                    </button>
-                                );
-                            })}
-                        </div>
+                                    return (
+                                        <button
+                                            key={unitOption}
+                                            type="button"
+                                            onClick={() =>
+                                                updatePriceUnit(unitOption)
+                                            }
+                                            disabled={
+                                                updatingPriceUnit || active
+                                            }
+                                            aria-pressed={active}
+                                            className={
+                                                'rounded-md px-2.5 py-1 text-xs font-bold transition focus:outline-none focus:ring-2 focus:ring-argon-info ' +
+                                                (active
+                                                    ? 'bg-argon-primary text-white shadow-sm'
+                                                    : 'text-argon-text hover:bg-canvas hover:text-ink')
+                                            }
+                                        >
+                                            {unitOption}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        )}
 
-                        <button
-                            type="button"
-                            onClick={() => setManageCategoriesOpen(true)}
-                            className="banner-ghost-pill"
-                        >
-                            Categories
-                        </button>
+                        {isAdmin && (
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    setManageCategoriesOpen(true)
+                                }
+                                className="banner-ghost-pill"
+                            >
+                                Categories
+                            </button>
+                        )}
 
-                        <button
-                            type="button"
-                            onClick={() => setManageUnitsOpen(true)}
-                            className="banner-ghost-pill"
-                        >
-                            Units
-                        </button>
+                        {isAdmin && (
+                            <button
+                                type="button"
+                                onClick={() => setManageUnitsOpen(true)}
+                                className="banner-ghost-pill"
+                            >
+                                Units
+                            </button>
+                        )}
 
                         <button
                             type="button"
@@ -489,30 +500,32 @@ export default function Index({
                                                             <path d="M2.695 14.763l-1.262 3.154a.5.5 0 00.65.65l3.155-1.262a4 4 0 001.343-.885L17.5 5.5a2.121 2.121 0 00-3-3L3.58 13.42a4 4 0 00-.885 1.343z" />
                                                         </svg>
                                                     </button>
-                                                    <button
-                                                        type="button"
-                                                        onClick={() =>
-                                                            setDeletingProduct(
-                                                                product,
-                                                            )
-                                                        }
-                                                        aria-label={`Delete ${product.name}`}
-                                                        title="Delete product"
-                                                        className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-line bg-white text-argon-error shadow-none transition hover:border-argon-error/30 hover:bg-[#fdd1da]/40 focus:outline-none focus:ring-2 focus:ring-argon-error focus:ring-offset-1"
-                                                    >
-                                                        <svg
-                                                            className="h-3.5 w-3.5"
-                                                            viewBox="0 0 20 20"
-                                                            fill="currentColor"
-                                                            aria-hidden="true"
+                                                    {isAdmin && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                setDeletingProduct(
+                                                                    product,
+                                                                )
+                                                            }
+                                                            aria-label={`Delete ${product.name}`}
+                                                            title="Delete product"
+                                                            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-line bg-white text-argon-error shadow-none transition hover:border-argon-error/30 hover:bg-[#fdd1da]/40 focus:outline-none focus:ring-2 focus:ring-argon-error focus:ring-offset-1"
                                                         >
-                                                            <path
-                                                                fillRule="evenodd"
-                                                                d="M8.75 1A2.75 2.75 0 006 3.75v.443c-.795.077-1.584.176-2.365.298a.75.75 0 10.23 1.482l.149-.022.841 10.518A2.75 2.75 0 007.596 19h4.807a2.75 2.75 0 002.742-2.53l.841-10.52.149.023a.75.75 0 00.23-1.482A41.03 41.03 0 0014 4.193V3.75A2.75 2.75 0 0011.25 1h-2.5zM10 4c.84 0 1.673.025 2.5.075V3.75c0-.69-.56-1.25-1.25-1.25h-2.5c-.69 0-1.25.56-1.25 1.25v.325C8.327 4.025 9.16 4 10 4zM8.58 7.72a.75.75 0 00-1.5.06l.3 7.5a.75.75 0 101.5-.06l-.3-7.5zm4.34.06a.75.75 0 10-1.5-.06l-.3 7.5a.75.75 0 101.5.06l.3-7.5z"
-                                                                clipRule="evenodd"
-                                                            />
-                                                        </svg>
-                                                    </button>
+                                                            <svg
+                                                                className="h-3.5 w-3.5"
+                                                                viewBox="0 0 20 20"
+                                                                fill="currentColor"
+                                                                aria-hidden="true"
+                                                            >
+                                                                <path
+                                                                    fillRule="evenodd"
+                                                                    d="M8.75 1A2.75 2.75 0 006 3.75v.443c-.795.077-1.584.176-2.365.298a.75.75 0 10.23 1.482l.149-.022.841 10.518A2.75 2.75 0 007.596 19h4.807a2.75 2.75 0 002.742-2.53l.841-10.52.149.023a.75.75 0 00.23-1.482A41.03 41.03 0 0014 4.193V3.75A2.75 2.75 0 0011.25 1h-2.5zM10 4c.84 0 1.673.025 2.5.075V3.75c0-.69-.56-1.25-1.25-1.25h-2.5c-.69 0-1.25.56-1.25 1.25v.325C8.327 4.025 9.16 4 10 4zM8.58 7.72a.75.75 0 00-1.5.06l.3 7.5a.75.75 0 101.5-.06l-.3-7.5zm4.34.06a.75.75 0 10-1.5-.06l-.3 7.5a.75.75 0 101.5.06l.3-7.5z"
+                                                                    clipRule="evenodd"
+                                                                />
+                                                            </svg>
+                                                        </button>
+                                                    )}
                                                 </div>
                                             </td>
                                         </tr>
@@ -532,13 +545,19 @@ export default function Index({
                     product={activeEditingProduct}
                     categories={categories}
                     units={units}
-                    onManageCategories={() => setManageCategoriesOpen(true)}
-                    onManageUnits={() => setManageUnitsOpen(true)}
+                    onManageCategories={
+                        isAdmin
+                            ? () => setManageCategoriesOpen(true)
+                            : undefined
+                    }
+                    onManageUnits={
+                        isAdmin ? () => setManageUnitsOpen(true) : undefined
+                    }
                     onClose={closeProductForm}
                 />
             )}
 
-            {manageCategoriesOpen && (
+            {isAdmin && manageCategoriesOpen && (
                 <ManageCatalogOptionSlideOver
                     title="Manage categories"
                     singularLabel="category"
@@ -555,7 +574,7 @@ export default function Index({
                 />
             )}
 
-            {manageUnitsOpen && (
+            {isAdmin && manageUnitsOpen && (
                 <ManageCatalogOptionSlideOver
                     title="Manage units"
                     singularLabel="unit"
@@ -581,16 +600,17 @@ export default function Index({
                 />
             )}
 
-            <Modal
-                show={deletingProduct !== null}
-                maxWidth="md"
-                onClose={() => {
-                    if (!deleting) {
-                        setDeletingProduct(null);
-                    }
-                }}
-            >
-                {deletingProduct && (
+            {isAdmin && (
+                <Modal
+                    show={deletingProduct !== null}
+                    maxWidth="md"
+                    onClose={() => {
+                        if (!deleting) {
+                            setDeletingProduct(null);
+                        }
+                    }}
+                >
+                    {deletingProduct && (
                     <div className="p-5">
                         <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-rose-50 text-rose-600">
                             <svg
@@ -620,23 +640,24 @@ export default function Index({
                             Products that already have stock history cannot be
                             deleted.
                         </p>
-                        <div className="mt-5 flex justify-end gap-2">
-                            <SecondaryButton
-                                onClick={() => setDeletingProduct(null)}
-                                disabled={deleting}
-                            >
-                                Cancel
-                            </SecondaryButton>
-                            <DangerButton
-                                onClick={confirmDelete}
-                                disabled={deleting}
-                            >
-                                {deleting ? 'Deleting…' : 'Delete product'}
-                            </DangerButton>
+                            <div className="mt-5 flex justify-end gap-2">
+                                <SecondaryButton
+                                    onClick={() => setDeletingProduct(null)}
+                                    disabled={deleting}
+                                >
+                                    Cancel
+                                </SecondaryButton>
+                                <DangerButton
+                                    onClick={confirmDelete}
+                                    disabled={deleting}
+                                >
+                                    {deleting ? 'Deleting…' : 'Delete product'}
+                                </DangerButton>
+                            </div>
                         </div>
-                    </div>
-                )}
-            </Modal>
+                    )}
+                </Modal>
+            )}
         </AuthenticatedLayout>
     );
 }

@@ -192,7 +192,7 @@ class ProductTest extends TestCase
 
     public function test_product_with_stock_history_cannot_be_deleted(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->admin()->create();
         $product = Product::factory()->create(['name' => 'Tracked Item']);
         StockLog::factory()->for($product)->for($user)->create();
 
@@ -209,7 +209,7 @@ class ProductTest extends TestCase
     {
         Storage::fake('public');
 
-        $user = User::factory()->create();
+        $user = User::factory()->admin()->create();
         $product = Product::factory()->create([
             'name' => 'Untracked Item',
             'image_path' => 'products/untracked.jpg',
@@ -222,7 +222,63 @@ class ProductTest extends TestCase
             ->assertRedirect(route('products.index'))
             ->assertSessionHas('success', 'Product "Untracked Item" deleted.');
 
-        $this->assertModelMissing($product);
+        $this->assertSoftDeleted($product);
+        Storage::disk('public')->assertExists('products/untracked.jpg');
+
+        $product->forceDelete();
+
         Storage::disk('public')->assertMissing('products/untracked.jpg');
+    }
+
+    public function test_archived_product_keeps_its_stock_history_and_sku_can_be_reused(): void
+    {
+        $user = User::factory()->create();
+        $product = Product::factory()->create([
+            'name' => 'Archived Beans',
+            'sku' => 'BEV-001',
+        ]);
+        StockLog::factory()->for($product)->for($user)->create();
+
+        $product->delete();
+
+        $this->assertSoftDeleted($product);
+
+        $log = StockLog::query()->sole();
+        $this->assertSame($product->id, $log->product->id);
+        $this->assertSame('Archived Beans', $log->product->name);
+        $this->assertSame('BEV-001', $log->product->sku);
+
+        $this->actingAs($user)
+            ->from(route('products.index'))
+            ->post(route('products.store'), [
+                'sku' => 'bev-001',
+                'name' => 'Replacement Beans',
+                'unit' => 'pcs',
+                'min_stock' => 1,
+            ])
+            ->assertSessionHasNoErrors();
+
+        $replacement = Product::query()->where('name', 'Replacement Beans')->sole();
+        $this->assertSame('BEV-001', $replacement->sku);
+    }
+
+    public function test_product_can_be_updated_to_an_archived_products_sku(): void
+    {
+        $user = User::factory()->create();
+        Product::factory()->create(['sku' => 'OLD-001'])->delete();
+        $product = Product::factory()->create(['sku' => 'NEW-001']);
+
+        $this->actingAs($user)
+            ->from(route('products.index'))
+            ->post(route('products.update', $product), [
+                '_method' => 'put',
+                'sku' => 'old-001',
+                'name' => $product->name,
+                'unit' => $product->unit,
+                'min_stock' => $product->min_stock,
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('OLD-001', $product->fresh()->sku);
     }
 }

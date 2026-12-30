@@ -14,7 +14,10 @@ class UpdateProductRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return true;
+        /** @var Product $product */
+        $product = $this->route('product');
+
+        return $this->user()?->can('update', $product) ?? false;
     }
 
     /**
@@ -42,7 +45,7 @@ class UpdateProductRequest extends FormRequest
         $product = $this->route('product');
 
         return [
-            'sku' => ['required', 'string', 'max:50', Rule::unique('products', 'sku')->ignore($product->id)],
+            'sku' => ['required', 'string', 'max:50', Rule::unique('products', 'sku')->ignore($product->id)->withoutTrashed()],
             'name' => ['required', 'string', 'max:255'],
             'category_id' => ['nullable', 'integer', Rule::exists('categories', 'id')],
             'unit' => ['required', 'string', 'max:20'],

@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -29,6 +30,8 @@ class ProductController extends Controller
      */
     public function index(Request $request): Response
     {
+        Gate::authorize('viewAny', Product::class);
+
         $filters = $request->validate([
             'search' => ['nullable', 'string', 'max:100'],
             'category' => ['nullable', 'integer', Rule::exists('categories', 'id')],
@@ -137,16 +140,13 @@ class ProductController extends Controller
      */
     public function destroy(Product $product): RedirectResponse
     {
+        Gate::authorize('delete', $product);
+
         if ($product->stockLogs()->exists()) {
             return back()->with('error', "\"{$product->name}\" has stock history and cannot be deleted.");
         }
 
-        $imagePath = $product->image_path;
         $product->delete();
-
-        if ($imagePath !== null) {
-            Storage::disk('public')->delete($imagePath);
-        }
 
         return back()->with('success', "Product \"{$product->name}\" deleted.");
     }

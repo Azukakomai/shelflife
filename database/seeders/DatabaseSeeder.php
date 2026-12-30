@@ -12,10 +12,14 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        User::query()->firstOrCreate(
+        $admin = User::query()->firstOrCreate(
             ['email' => 'admin@example.com'],
-            ['name' => 'Admin User', 'password' => 'password'],
+            ['name' => 'Admin User', 'password' => 'password', 'role' => User::ROLE_ADMIN],
         );
+
+        if (! $admin->isAdmin()) {
+            $admin->forceFill(['role' => User::ROLE_ADMIN])->save();
+        }
 
         $this->call([
             CategorySeeder::class,

@@ -12,7 +12,10 @@ use App\Observers\CatalogCacheObserver;
 use App\Observers\SettingCacheObserver;
 use App\Observers\StockLogCacheObserver;
 use App\Observers\UserCacheObserver;
+use App\Support\Cache\ResilientFailoverStore;
 use App\Support\InventoryCache;
+use Illuminate\Contracts\Events\Dispatcher;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
 
@@ -31,6 +34,17 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Cache::extend('failover', function ($app, array $config) {
+            return $app->make('cache')->repository(
+                new ResilientFailoverStore(
+                    $app->make('cache'),
+                    $app->make(Dispatcher::class),
+                    $config['stores'],
+                ),
+                ['events' => false, ...$config],
+            );
+        });
+
         Vite::prefetch(concurrency: 3);
 
         Product::observe(CatalogCacheObserver::class);

@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Storage;
 
 #[Appends(['image_url'])]
@@ -19,7 +20,7 @@ use Illuminate\Support\Facades\Storage;
 class Product extends Model
 {
     /** @use HasFactory<ProductFactory> */
-    use HasFactory;
+    use HasFactory, SoftDeletes;
 
     /**
      * The model's default attribute values.
@@ -30,6 +31,18 @@ class Product extends Model
         'stock' => 0,
         'min_stock' => 5,
     ];
+
+    /**
+     * Register model event listeners.
+     */
+    protected static function booted(): void
+    {
+        static::forceDeleted(function (Product $product): void {
+            if ($product->image_path !== null) {
+                Storage::disk('public')->delete($product->image_path);
+            }
+        });
+    }
 
     /**
      * Get the attributes that should be cast.

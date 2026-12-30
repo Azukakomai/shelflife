@@ -33,7 +33,7 @@ class CatalogOptionsTest extends TestCase
 
     public function test_category_can_be_created_updated_and_deleted(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->admin()->create();
 
         $this->actingAs($user)
             ->from(route('products.index'))
@@ -66,7 +66,7 @@ class CatalogOptionsTest extends TestCase
 
     public function test_category_validation_rejects_empty_and_duplicate_names(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->admin()->create();
         Category::factory()->create(['name' => 'Beverages']);
 
         $this->actingAs($user)
@@ -84,7 +84,7 @@ class CatalogOptionsTest extends TestCase
 
     public function test_unit_can_be_created_and_renamed_across_products(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->admin()->create();
 
         $this->actingAs($user)
             ->from(route('products.index'))
@@ -111,7 +111,7 @@ class CatalogOptionsTest extends TestCase
 
     public function test_unit_validation_rejects_invalid_and_duplicate_names(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->admin()->create();
 
         $this->actingAs($user)
             ->from(route('products.index'))
@@ -128,7 +128,7 @@ class CatalogOptionsTest extends TestCase
 
     public function test_unit_in_use_cannot_be_deleted_and_unused_unit_can_be_deleted(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->admin()->create();
         $usedUnit = Unit::factory()->create(['name' => 'bottle']);
         $unusedUnit = Unit::factory()->create(['name' => 'crate']);
 
@@ -153,7 +153,7 @@ class CatalogOptionsTest extends TestCase
 
     public function test_price_unit_can_be_updated_and_shared_across_pages(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->admin()->create();
 
         $this->actingAs($user)
             ->get(route('products.index'))
@@ -193,7 +193,7 @@ class CatalogOptionsTest extends TestCase
 
     public function test_price_unit_rejects_unsupported_currencies(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->admin()->create();
 
         $this->actingAs($user)
             ->from(route('products.index'))

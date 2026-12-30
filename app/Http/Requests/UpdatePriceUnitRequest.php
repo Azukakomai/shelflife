@@ -14,7 +14,7 @@ class UpdatePriceUnitRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return true;
+        return $this->user()?->can('updatePriceUnit', Setting::class) ?? false;
     }
 
     /**

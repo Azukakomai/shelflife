@@ -126,6 +126,7 @@ class InventoryCacheTest extends TestCase
 
         $throwaway->delete();
 
+        $this->assertSoftDeleted($throwaway);
         $this->assertCount(1, $cache->productOptions());
         $this->assertSame(1, $cache->dashboardData()['summary']['totalProducts']);
     }
@@ -197,9 +198,89 @@ class InventoryCacheTest extends TestCase
         $this->assertSame('Cold Drinks', $cache->categoriesWithCounts()[0]['name']);
     }
 
+    public function test_users_namespace_is_versioned_and_invalidated_by_user_observers(): void
+    {
+        $this->travelTo('2026-12-16 12:00:00');
+
+        $user = User::factory()->create(['name' => 'Original User']);
+
+        $cache = app(InventoryCache::class);
+
+        $this->assertSame('Original User', $cache->users()[0]['name']);
+
+        $usersVersionBefore = $cache->version('inventory:ver:users');
+        $dashboardVersionBefore = $cache->version('inventory:ver:dashboard');
+
+        $user->update(['name' => 'Renamed User']);
+
+        $this->assertGreaterThan($usersVersionBefore, $cache->version('inventory:ver:users'));
+        $this->assertGreaterThan($dashboardVersionBefore, $cache->version('inventory:ver:dashboard'));
+        $this->assertSame('Renamed User', $cache->users()[0]['name']);
+
+        DB::table('users')->where('id', $user->id)->update(['name' => 'Changed In DB']);
+
+        $this->freshRequest();
+        $cache = app(InventoryCache::class);
+
+        $this->assertSame('Renamed User', $cache->users()[0]['name']);
+
+        $versionBeforeInvalidation = $cache->version('inventory:ver:users');
+        $cache->invalidateUsers();
+
+        $this->assertSame($versionBeforeInvalidation + 1, $cache->version('inventory:ver:users'));
+        $this->assertSame('Changed In DB', $cache->users()[0]['name']);
+    }
+
+    public function test_failover_cache_store_uses_redis_with_safe_fallbacks(): void
+    {
+        $this->assertSame('redis', config('cache.stores.redis.driver'));
+        $this->assertSame(['redis', 'database', 'array'], config('cache.stores.failover.stores'));
+    }
+
+    public function test_failover_cache_store_falls_back_for_locks_and_flexible_cache_when_redis_is_unavailable(): void
+    {
+        config([
+            'cache.default' => 'failover',
+            'database.redis.cache.port' => 1,
+            'database.redis.cache.timeout' => 0.05,
+            'database.redis.default.port' => 1,
+            'database.redis.default.timeout' => 0.05,
+        ]);
+
+        $this->app->forgetInstance('redis');
+        $this->app->make('cache')->forgetDriver('failover');
+
+        $lockRan = false;
+
+        $result = Cache::store('failover')->lock('inventory:test:lock', 5)->get(function () use (&$lockRan): string {
+            $lockRan = true;
+
+            return 'locked';
+        });
+
+        $this->assertSame('locked', $result);
+        $this->assertTrue($lockRan);
+        $this->assertSame('ok', Cache::store('failover')->remember('inventory:test:value', 60, fn (): string => 'ok'));
+
+        Category::factory()->create(['name' => 'Beverages']);
+
+        $cache = app(InventoryCache::class);
+        $this->assertSame('Beverages', $cache->categoriesWithCounts()[0]['name']);
+
+        $this->travel(10)->minutes();
+        $this->freshRequest();
+
+        $cache = app(InventoryCache::class);
+        $this->assertSame('Beverages', $cache->categoriesWithCounts()[0]['name']);
+
+        app(DeferredCallbackCollection::class)->invoke();
+    }
+
     public function test_inventory_cache_sync_command_invalidates_and_warms_caches(): void
     {
         $this->travelTo('2026-12-16 12:00:00');
+
+        User::factory()->create(['name' => 'Cache User']);
 
         $category = Category::factory()->create(['name' => 'Beverages']);
         Product::factory()->for($category)->create([
@@ -234,11 +315,13 @@ class InventoryCacheTest extends TestCase
         DB::enableQueryLog();
         $categories = $cache->categoriesWithCounts();
         $lowStockCount = $cache->lowStockCount();
+        $users = $cache->users();
         $queries = DB::getQueryLog();
         DB::disableQueryLog();
 
         $this->assertSame([], $queries, 'The --warm option should rebuild cache entries before the next request.');
         $this->assertSame('Frozen', $categories[0]['name']);
         $this->assertSame(0, $lowStockCount);
+        $this->assertSame('Cache User', $users[0]['name']);
     }
 }

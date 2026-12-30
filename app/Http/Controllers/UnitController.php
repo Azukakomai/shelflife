@@ -8,6 +8,7 @@ use App\Models\Product;
 use App\Models\Unit;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 
 class UnitController extends Controller
 {
@@ -47,6 +48,8 @@ class UnitController extends Controller
      */
     public function destroy(Unit $unit): RedirectResponse
     {
+        Gate::authorize('delete', $unit);
+
         if ($unit->products()->exists()) {
             return back()->with('error', "\"{$unit->name}\" is used by products and cannot be deleted.");
         }

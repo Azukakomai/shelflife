@@ -276,7 +276,7 @@ export default function Authenticated({
                                 Shelflife
                             </span>
                             <span className="block text-[11px] font-medium text-argon-muted">
-                                Inventory UI
+
                             </span>
                         </span>
                     </Link>
@@ -414,11 +414,10 @@ export default function Authenticated({
                             </p>
                             <p className="mt-1 text-[11px] leading-4 text-argon-text">
                                 {lowStockCount > 0
-                                    ? `${lowStockCount} ${
-                                          lowStockCount === 1
-                                              ? 'product needs'
-                                              : 'products need'
-                                      } restock.`
+                                    ? `${lowStockCount} ${lowStockCount === 1
+                                        ? 'product needs'
+                                        : 'products need'
+                                    } restock.`
                                     : 'All products are healthy.'}
                             </p>
                             <Link

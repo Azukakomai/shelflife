@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Product;
 use App\Models\StockLog;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -14,7 +15,10 @@ class StockMovementRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return true;
+        /** @var Product $product */
+        $product = $this->route('product');
+
+        return $this->user()?->can('recordStock', $product) ?? false;
     }
 
     /**
